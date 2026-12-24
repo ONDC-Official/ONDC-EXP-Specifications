@@ -1,0 +1,147 @@
+openapi: 3.0.0
+info:
+  title: ONDC EXP Core
+  description: ONDC Export (EXP) core transaction API specification
+  version: TBD
+security:
+  - SubscriberAuth: []
+paths:
+  /search:
+    post:
+      tags:
+        - Seller App (BPP)
+      description: Buyer app sends its export terms, channels and costs for one destination country
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: ./io/Search.yaml
+      responses:
+        default:
+          $ref: ./io/Response.yaml
+  /on_search:
+    post:
+      tags:
+        - Buyer App (BAP)
+      description: Seller app sends the sellers who accepted the terms, with their items, prices in INR and compliance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: ./io/OnSearch.yaml
+      responses:
+        default:
+          $ref: ./io/Response.yaml
+  /catalog_status:
+    post:
+      tags:
+        - Seller App (BPP)
+      description: Buyer app tells the seller app which items are listed and which are rejected, per channel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: ./io/CatalogStatus.yaml
+      responses:
+        default:
+          $ref: ./io/Response.yaml
+  /init:
+    post:
+      tags:
+        - Seller App (BPP)
+      description: Buyer app starts a stock movement with the selected items, channels, quantities and warehouse
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: ./io/Init.yaml
+      responses:
+        default:
+          $ref: ./io/Response.yaml
+  /on_init:
+    post:
+      tags:
+        - Buyer App (BAP)
+      description: Seller app accepts or rejects each item and channel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: ./io/OnInit.yaml
+      responses:
+        default:
+          $ref: ./io/Response.yaml
+  /confirm:
+    post:
+      tags:
+        - Seller App (BPP)
+      description: Buyer app confirms a stock movement order (T2) or sends a consumer order (T3)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: ./io/Confirm.yaml
+      responses:
+        default:
+          $ref: ./io/Response.yaml
+  /on_confirm:
+    post:
+      tags:
+        - Buyer App (BAP)
+      description: Seller app accepts the order
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: ./io/OnConfirm.yaml
+      responses:
+        default:
+          $ref: ./io/Response.yaml
+  /update:
+    post:
+      tags:
+        - Seller App (BPP)
+      description: Buyer app sends a stock receipt, the export acceptance or the seller settlement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: ./io/Update.yaml
+      responses:
+        default:
+          $ref: ./io/Response.yaml
+  /on_update:
+    post:
+      tags:
+        - Buyer App (BAP)
+      description: Seller app sends the dispatch advice, a stock reversal request, the acceptance reply or the seller invoice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: ./io/OnUpdate.yaml
+      responses:
+        default:
+          $ref: ./io/Response.yaml
+  /on_status:
+    post:
+      tags:
+        - Buyer App (BAP)
+      description: Seller app reports the status of the stock movement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: ./io/OnStatus.yaml
+      responses:
+        default:
+          $ref: ./io/Response.yaml
+components:
+  securitySchemes:
+    SubscriberAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Signature of message body using the BAP or BPP subscriber's signing public key.
+  schemas:
+    $ref: ./schema/index.yaml

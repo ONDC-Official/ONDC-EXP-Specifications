@@ -1,0 +1,17 @@
+description: 'Acknowledgement of the message: ACK after successful validation of schema and signature, otherwise NACK with an error'
+content:
+  application/json:
+    schema:
+      type: object
+      properties:
+        message:
+          type: object
+          properties:
+            ack:
+              $ref: ../../../../schema/Ack.yaml
+          required:
+            - ack
+        error:
+          $ref: ../../../../schema/Error.yaml
+      required:
+        - message

@@ -1,0 +1,18 @@
+description: An error. In /catalog_status it rejects an item (ITEM-ERROR), a seller (PROVIDER-ERROR) or the whole catalog (BPP-ERROR).
+type: object
+properties:
+  type:
+    type: string
+    description: Error type, for example ITEM-ERROR, PROVIDER-ERROR or BPP-ERROR.
+  code:
+    type: string
+    description: Error code, for example 91032. Catalogue status codes are in the contract Annexure.
+  path:
+    type: string
+    description: JSON path to what failed, using ids and codes, not positions.
+  message:
+    type: string
+    description: Reason for the error.
+required:
+  - type
+  - code

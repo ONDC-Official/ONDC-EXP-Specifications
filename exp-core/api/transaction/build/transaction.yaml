@@ -1,0 +1,501 @@
+openapi: 3.0.0
+info:
+  title: ONDC EXP Core
+  description: ONDC Export (EXP) core transaction API specification
+  version: TBD
+security:
+  - SubscriberAuth: []
+paths:
+  /search:
+    post:
+      tags:
+        - Seller App (BPP)
+      description: 'Buyer app sends its export terms, channels and costs for one destination country'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  allOf:
+                    - $ref: '#/components/schemas/Context'
+                    - type: object
+                      properties:
+                        action:
+                          enum:
+                            - search
+                      required:
+                        - action
+                message:
+                  type: object
+                  properties:
+                    intent:
+                      type: object
+                      description: Placeholder. The fields of this object are added with the flow that uses this API.
+                  required:
+                    - intent
+              required:
+                - context
+                - message
+      responses:
+        default:
+          $ref: '#/paths/~1init/post/responses/default'
+  /on_search:
+    post:
+      tags:
+        - Buyer App (BAP)
+      description: 'Seller app sends the sellers who accepted the terms, with their items, prices in INR and compliance'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  allOf:
+                    - $ref: '#/components/schemas/Context'
+                    - type: object
+                      properties:
+                        action:
+                          enum:
+                            - on_search
+                      required:
+                        - action
+                        - bpp_id
+                        - bpp_uri
+                message:
+                  type: object
+                  properties:
+                    catalog:
+                      type: object
+                      description: Placeholder. The fields of this object are added with the flow that uses this API.
+                  required:
+                    - catalog
+                error:
+                  $ref: '#/components/schemas/Error'
+              required:
+                - context
+                - message
+      responses:
+        default:
+          $ref: '#/paths/~1init/post/responses/default'
+  /catalog_status:
+    post:
+      tags:
+        - Seller App (BPP)
+      description: 'Buyer app tells the seller app which items are listed and which are rejected, per channel'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  allOf:
+                    - $ref: '#/components/schemas/Context'
+                    - type: object
+                      properties:
+                        action:
+                          enum:
+                            - catalog_status
+                      required:
+                        - action
+                        - bpp_id
+                        - bpp_uri
+                message:
+                  type: object
+                  properties:
+                    catalog_status:
+                      type: object
+                      description: Placeholder. The fields of this object are added with the flow that uses this API.
+                  required:
+                    - catalog_status
+              required:
+                - context
+                - message
+      responses:
+        default:
+          $ref: '#/paths/~1init/post/responses/default'
+  /init:
+    post:
+      tags:
+        - Seller App (BPP)
+      description: 'Buyer app starts a stock movement with the selected items, channels, quantities and warehouse'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  allOf:
+                    - $ref: '#/components/schemas/Context'
+                    - type: object
+                      properties:
+                        action:
+                          enum:
+                            - init
+                      required:
+                        - action
+                        - bpp_id
+                        - bpp_uri
+                message:
+                  type: object
+                  properties:
+                    order:
+                      type: object
+                      description: Placeholder. The fields of this object are added with the flow that uses this API.
+                  required:
+                    - order
+              required:
+                - context
+                - message
+      responses:
+        default:
+          description: 'Acknowledgement of the message: ACK after successful validation of schema and signature, otherwise NACK with an error'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: object
+                    properties:
+                      ack:
+                        $ref: '#/components/schemas/Ack'
+                    required:
+                      - ack
+                  error:
+                    $ref: '#/components/schemas/Error'
+                required:
+                  - message
+  /on_init:
+    post:
+      tags:
+        - Buyer App (BAP)
+      description: Seller app accepts or rejects each item and channel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  allOf:
+                    - $ref: '#/components/schemas/Context'
+                    - type: object
+                      properties:
+                        action:
+                          enum:
+                            - on_init
+                      required:
+                        - action
+                        - bpp_id
+                        - bpp_uri
+                message:
+                  type: object
+                  properties:
+                    order:
+                      type: object
+                      description: Placeholder. The fields of this object are added with the flow that uses this API.
+                  required:
+                    - order
+                error:
+                  $ref: '#/components/schemas/Error'
+              required:
+                - context
+                - message
+      responses:
+        default:
+          $ref: '#/paths/~1init/post/responses/default'
+  /confirm:
+    post:
+      tags:
+        - Seller App (BPP)
+      description: Buyer app confirms a stock movement order (T2) or sends a consumer order (T3)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  allOf:
+                    - $ref: '#/components/schemas/Context'
+                    - type: object
+                      properties:
+                        action:
+                          enum:
+                            - confirm
+                      required:
+                        - action
+                        - bpp_id
+                        - bpp_uri
+                message:
+                  type: object
+                  properties:
+                    order:
+                      type: object
+                      description: Placeholder. The fields of this object are added with the flow that uses this API.
+                  required:
+                    - order
+              required:
+                - context
+                - message
+      responses:
+        default:
+          $ref: '#/paths/~1init/post/responses/default'
+  /on_confirm:
+    post:
+      tags:
+        - Buyer App (BAP)
+      description: Seller app accepts the order
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  allOf:
+                    - $ref: '#/components/schemas/Context'
+                    - type: object
+                      properties:
+                        action:
+                          enum:
+                            - on_confirm
+                      required:
+                        - action
+                        - bpp_id
+                        - bpp_uri
+                message:
+                  type: object
+                  properties:
+                    order:
+                      type: object
+                      description: Placeholder. The fields of this object are added with the flow that uses this API.
+                  required:
+                    - order
+                error:
+                  $ref: '#/components/schemas/Error'
+              required:
+                - context
+                - message
+      responses:
+        default:
+          $ref: '#/paths/~1init/post/responses/default'
+  /update:
+    post:
+      tags:
+        - Seller App (BPP)
+      description: 'Buyer app sends a stock receipt, the export acceptance or the seller settlement'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  allOf:
+                    - $ref: '#/components/schemas/Context'
+                    - type: object
+                      properties:
+                        action:
+                          enum:
+                            - update
+                      required:
+                        - action
+                        - bpp_id
+                        - bpp_uri
+                message:
+                  type: object
+                  properties:
+                    order:
+                      type: object
+                      description: Placeholder. The fields of this object are added with the flow that uses this API.
+                  required:
+                    - order
+              required:
+                - context
+                - message
+      responses:
+        default:
+          $ref: '#/paths/~1init/post/responses/default'
+  /on_update:
+    post:
+      tags:
+        - Buyer App (BAP)
+      description: 'Seller app sends the dispatch advice, a stock reversal request, the acceptance reply or the seller invoice'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  allOf:
+                    - $ref: '#/components/schemas/Context'
+                    - type: object
+                      properties:
+                        action:
+                          enum:
+                            - on_update
+                      required:
+                        - action
+                        - bpp_id
+                        - bpp_uri
+                message:
+                  type: object
+                  properties:
+                    order:
+                      type: object
+                      description: Placeholder. The fields of this object are added with the flow that uses this API.
+                  required:
+                    - order
+                error:
+                  $ref: '#/components/schemas/Error'
+              required:
+                - context
+                - message
+      responses:
+        default:
+          $ref: '#/paths/~1init/post/responses/default'
+  /on_status:
+    post:
+      tags:
+        - Buyer App (BAP)
+      description: Seller app reports the status of the stock movement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  allOf:
+                    - $ref: '#/components/schemas/Context'
+                    - type: object
+                      properties:
+                        action:
+                          enum:
+                            - on_status
+                      required:
+                        - action
+                        - bpp_id
+                        - bpp_uri
+                message:
+                  type: object
+                  properties:
+                    order:
+                      type: object
+                      description: Placeholder. The fields of this object are added with the flow that uses this API.
+                  required:
+                    - order
+                error:
+                  $ref: '#/components/schemas/Error'
+              required:
+                - context
+                - message
+      responses:
+        default:
+          $ref: '#/paths/~1init/post/responses/default'
+components:
+  securitySchemes:
+    SubscriberAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Signature of message body using the BAP or BPP subscriber's signing public key.
+  schemas:
+    Ack:
+      description: 'Describes the acknowledgement sent in response to an API call. Every API call, whether a request or a callback, must be answered with an Ack in the same HTTP session, whether or not a callback follows. This has one property called `status` that tells whether the call was accepted.'
+      type: object
+      properties:
+        status:
+          type: string
+          description: 'ACK if the call passes the validation criteria of the receiver (schema and signature), otherwise NACK, with the reason in the `error` object of the response. If a seller app returns ACK to a request that expects a callback, it must send that callback later. A seller app that does not intend to send the callback must return NACK.'
+          enum:
+            - ACK
+            - NACK
+      required:
+        - status
+    Context:
+      description: Common envelope sent with every API call.
+      type: object
+      properties:
+        domain:
+          type: string
+          description: 'ONDC domain code, for example ONDC:EXP10.'
+        action:
+          type: string
+          description: 'API action, for example search or on_search.'
+        country:
+          type: string
+          description: 'Destination country of the channels in the message, ISO 3166-1 alpha-3 code, for example GBR.'
+          pattern: '^[A-Z]{3}$'
+        city:
+          type: string
+          description: 'City code. Always "*", since export is not city specific.'
+        core_version:
+          type: string
+          description: 'Version of the ONDC core specification, for example 1.2.5.'
+        bap_id:
+          type: string
+          description: Subscriber id of the buyer app (BNP).
+        bap_uri:
+          type: string
+          description: Subscriber URL of the buyer app.
+          format: uri
+        bpp_id:
+          type: string
+          description: Subscriber id of the seller app (SNP). Not sent in the /search broadcast.
+        bpp_uri:
+          type: string
+          description: Subscriber URL of the seller app.
+          format: uri
+        transaction_id:
+          type: string
+          description: 'Id of the transaction (T1 onboarding, T2 stock movement, T3 consumer order).'
+        message_id:
+          type: string
+          description: Id of the message. A solicited callback uses the message_id of its request.
+        timestamp:
+          type: string
+          format: date-time
+          description: Time the message was sent.
+        ttl:
+          type: string
+          description: 'How long the request is valid, as an ISO 8601 duration, for example PT30S.'
+          format: duration
+      required:
+        - domain
+        - action
+        - country
+        - city
+        - core_version
+        - bap_id
+        - bap_uri
+        - transaction_id
+        - message_id
+        - timestamp
+        - ttl
+    Error:
+      description: 'An error. In /catalog_status it rejects an item (ITEM-ERROR), a seller (PROVIDER-ERROR) or the whole catalog (BPP-ERROR).'
+      type: object
+      properties:
+        type:
+          type: string
+          description: 'Error type, for example ITEM-ERROR, PROVIDER-ERROR or BPP-ERROR.'
+        code:
+          type: string
+          description: 'Error code, for example 91032. Catalogue status codes are in the contract Annexure.'
+        path:
+          type: string
+          description: 'JSON path to what failed, using ids and codes, not positions.'
+        message:
+          type: string
+          description: Reason for the error.
+      required:
+        - type
+        - code

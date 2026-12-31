@@ -6,7 +6,7 @@ const $RefParser = require("json-schema-ref-parser");
 const { execSync } = require("child_process");
 const process = require("process");
 
-// Spec checks on every file before anything is built (see tests/README.md); exits 1 on failure.
+// Spec checks on every file and on the merged components before anything is built (see tests/README.md); exits 1 on failure.
 require("./tests");
 // Validations that need the whole spec with all links merged (flows, examples, enums, tags); run before the build below.
 const { runValidations } = require("./validations");
@@ -259,7 +259,7 @@ async function checkAttributes(exampleSets, attributes) {
 async function iterateTags( examplesTag, attributesTag, example_sets) {
   for (const tags in attributesTag) {
         if(attributesTag[tags]?.required?.toLowerCase() === "mandatory"){
-          const foundItem = examplesTag.find(item => item?.descriptor?.code === tags);
+          const foundItem = examplesTag.find(item => (item?.code || item?.descriptor?.code) === tags);
           if(!foundItem){
             console.log("Tag not found", tags, 'in', example_sets);
           }else{

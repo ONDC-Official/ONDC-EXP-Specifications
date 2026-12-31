@@ -1,6 +1,5 @@
-// Rule for the "flows-schema" check (described in validations/index.js).
-// Uses: schema.flows (the flows) and schemaMap (API name -> request schema).
-// Returns: one error for each flow step whose example does not match its API schema, or [] if all do.
+// "flows-schema": every flow step example matches the schema of its API.
+
 const { validateSchema } = require("./schema");
 
 module.exports = async function run({ schema, schemaMap }) {
@@ -10,7 +9,7 @@ module.exports = async function run({ schema, schemaMap }) {
     if (!steps?.length) continue;
     for (const step of steps) {
       for (const api of Object.keys(schemaMap)) {
-        // Not validating the flows for forms.
+        // Form steps are not validated.
         if (step.api === api && step.api !== "form") {
           const failure = validateSchema(schemaMap[api], step.example);
           if (failure) errors.push(`${flowItem?.summary}/${api}: ${failure}`);

@@ -1,0 +1,22 @@
+description: A file with its format and link.
+type: object
+properties:
+  type:
+    type: string
+    description: Kind of content - image, image_360, video or model_3d.
+  mimetype:
+    type: string
+    description: File format, for example image/jpeg, video/mp4, model/gltf-binary or application/pdf.
+  url:
+    type: string
+    description: Link to the file.
+    format: uri
+  signature:
+    type: string
+    description: Optional. The digital signature of the file signed by the sender, as in Beckn core.
+  dsa:
+    type: string
+    description: Optional. The signing algorithm used by the sender, as in Beckn core.
+required:
+  - mimetype
+  - url

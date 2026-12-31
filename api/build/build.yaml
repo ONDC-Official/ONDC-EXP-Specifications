@@ -35,8 +35,117 @@ paths:
                     intent:
                       type: object
                       description: >-
-                        Placeholder. The fields of this object are added with
-                        the flow that uses this API.
+                        The export terms and channels for one destination
+                        country (context.country). One /search is sent per
+                        destination country.
+                      properties:
+                        type:
+                          type: string
+                          description: >-
+                            What the buyer app is asking for. Only value is
+                            TERMS_AND_COSTS.
+                        export_category_ids:
+                          type: array
+                          description: >-
+                            The top-level category the buyer app wants (one
+                            value), for example Fashion. Not sent = all
+                            categories.
+                          minItems: 1
+                          maxItems: 1
+                          items:
+                            type: string
+                        category_ids:
+                          type: array
+                          description: >-
+                            Sub-categories of the items, for example Handbags.
+                            Each is inside one of the categories in
+                            export_category_ids. Not sent = all sub-categories
+                            of the categories asked for.
+                          minItems: 1
+                          items:
+                            type: string
+                        currency:
+                          type: string
+                          description: >-
+                            Currency the consumer pays in, for example GBP. All
+                            channels in this /search use it. Warehouse costs are
+                            in INR.
+                          pattern: ^[A-Z]{3}$
+                        fx_rate:
+                          type: string
+                          description: >-
+                            INR value of 1 unit of currency, for example 110.00.
+                            Only a guide - the rate at payment time is used. INR
+                            amounts of offers are converted at the rate in the
+                            latest /search before the order.
+                          pattern: ^\d+(\.\d+)?$
+                        fulfillments:
+                          type: array
+                          description: >-
+                            Where the stock goes - the warehouse of the exporter
+                            of record (EoR). /init then sends the warehouse id
+                            only.
+                          minItems: 1
+                          items:
+                            type: object
+                            properties:
+                              end:
+                                type: object
+                                properties:
+                                  location:
+                                    description: >-
+                                      The EoR warehouse - id (for example WH1),
+                                      gps and address.
+                                    allOf:
+                                      - $ref: '#/components/schemas/Location'
+                                required:
+                                  - location
+                            required:
+                              - end
+                        payment:
+                          type: object
+                          properties:
+                            buyer_app_finder_fee_type:
+                              type: string
+                              description: >-
+                                Type of buyer app finder fee - percent or
+                                amount.
+                              enum:
+                                - percent
+                                - amount
+                            buyer_app_finder_fee_amount:
+                              type: string
+                              description: >-
+                                Buyer app finder fee, a percentage or an amount
+                                as per the type, for example 3.
+                              pattern: ^\d+(\.\d+)?$
+                          required:
+                            - buyer_app_finder_fee_type
+                            - buyer_app_finder_fee_amount
+                        export_channels:
+                          type: array
+                          description: >-
+                            One object per overseas marketplace in the
+                            destination country.
+                          minItems: 1
+                          items:
+                            $ref: '#/components/schemas/ExportChannel'
+                        tags:
+                          type: array
+                          description: >-
+                            Tag groups. bap_terms holds the export terms of the
+                            buyer app (static_terms, static_terms_new,
+                            effective_date).
+                          items:
+                            $ref: '#/components/schemas/Tag'
+                      required:
+                        - type
+                        - currency
+                        - fx_rate
+                        - fulfillments
+                        - payment
+                        - export_channels
+                        - tags
                   required:
                     - intent
               required:
@@ -76,8 +185,27 @@ paths:
                     catalog:
                       type: object
                       description: >-
-                        Placeholder. The fields of this object are added with
-                        the flow that uses this API.
+                        The sellers who accepted the export terms, with their
+                        items, INR prices and compliance. Later changes are sent
+                        as an incremental /on_search in the same transaction.
+                      properties:
+                        bpp/descriptor:
+                          description: >-
+                            The seller app. Its own terms are in the bpp_terms
+                            tag. Sent in the first /on_search of a transaction;
+                            an incremental /on_search can leave it out.
+                          allOf:
+                            - $ref: '#/components/schemas/Descriptor'
+                            - type: object
+                              required:
+                                - name
+                        bpp/providers:
+                          type: array
+                          description: Sellers who accepted the export terms.
+                          items:
+                            $ref: '#/components/schemas/Provider'
+                      required:
+                        - bpp/providers
                   required:
                     - catalog
                 error:
@@ -115,17 +243,116 @@ paths:
                         - bpp_uri
                 message:
                   type: object
+                  description: >-
+                    The listed items. Sent when at least one item is listed.
+                    When nothing is listed, the call has errors only.
                   properties:
                     catalog_status:
                       type: object
                       description: >-
-                        Placeholder. The fields of this object are added with
-                        the flow that uses this API.
+                        The result of the check of one /on_search by the buyer
+                        app. transaction_id in the context is that of the
+                        /on_search being answered, and message_id is a new id.
+                      properties:
+                        state:
+                          type: object
+                          properties:
+                            descriptor:
+                              type: object
+                              properties:
+                                code:
+                                  type: string
+                                  description: >-
+                                    PROCESSED - the buyer app has checked the
+                                    whole /on_search.
+                              required:
+                                - code
+                          required:
+                            - descriptor
+                        listings:
+                          type: array
+                          description: >-
+                            One entry for each approved item and channel. Sent
+                            when at least one item is approved. An approved item
+                            goes live after the warehouse quality check.
+                          items:
+                            type: object
+                            properties:
+                              path:
+                                type: string
+                                description: >-
+                                  JSON path to the item and channel, for example
+                                  message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')].
+                            required:
+                              - path
+                      required:
+                        - state
+                    refs:
+                      type: array
+                      description: >-
+                        Optional. Links on the buyer app - one for the seller
+                        (PROVIDER-LINK) and one for each listed item and channel
+                        (ITEM-LINK). Only in the call with message.
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            description: >-
+                              Id of what the link is for - the seller id for
+                              PROVIDER-LINK, for example P1, or the item id for
+                              ITEM-LINK, for example I1. For ITEM-LINK, path
+                              shows the channel.
+                          code:
+                            type: string
+                            description: >-
+                              PROVIDER-LINK (seller page) or ITEM-LINK (item
+                              page for one channel).
+                          path:
+                            type: string
+                            description: >-
+                              JSON path to the seller, for example
+                              message.catalog.bpp/providers[?(@.id=='P1')]. For
+                              ITEM-LINK, the JSON path to the item and channel,
+                              as in listings.path.
+                          uri:
+                            type: string
+                            format: uri
+                            description: >-
+                              Link to the seller page or the item page on the
+                              buyer app.
+                        required:
+                          - id
+                          - code
+                          - path
+                          - uri
                   required:
                     - catalog_status
+                errors:
+                  type: array
+                  description: >-
+                    Sent when an item (ITEM-ERROR), a whole seller
+                    (PROVIDER-ERROR) or the whole catalog (BPP-ERROR) is
+                    rejected. It can be in the same call as message, which then
+                    has the listed items. Each error has a type, a code, a path
+                    and a message. One item can have more than one error.
+                  items:
+                    allOf:
+                      - $ref: '#/components/schemas/Error'
+                      - type: object
+                        properties:
+                          type:
+                            enum:
+                              - ITEM-ERROR
+                              - PROVIDER-ERROR
+                              - BPP-ERROR
+                        required:
+                          - type
+                          - code
+                          - path
+                          - message
               required:
                 - context
-                - message
       responses:
         default:
           $ref: '#/paths/~1init/post/responses/default'
@@ -486,7 +713,9 @@ components:
           pattern: ^[A-Z]{3}$
         city:
           type: string
-          description: City code. Always "*", since export is not city specific.
+          description: >-
+            City code. Always "*" (all cities), because channels are defined per
+            country.
         core_version:
           type: string
           description: Version of the ONDC core specification, for example 1.2.5.
@@ -540,18 +769,21 @@ components:
         - ttl
     Error:
       description: >-
-        An error. In /catalog_status it rejects an item (ITEM-ERROR), a seller
+        An error. In an ACK or NACK, or a callback, it says why the call failed.
+        In /catalog_status it rejects an item (ITEM-ERROR), a seller
         (PROVIDER-ERROR) or the whole catalog (BPP-ERROR).
       type: object
       properties:
         type:
           type: string
-          description: Error type, for example ITEM-ERROR, PROVIDER-ERROR or BPP-ERROR.
+          description: >-
+            Error type, for example DOMAIN-ERROR in a NACK, or ITEM-ERROR,
+            PROVIDER-ERROR or BPP-ERROR in /catalog_status.
         code:
           type: string
           description: >-
-            Error code, for example 91032. Catalogue status codes are in the
-            contract Annexure.
+            Error code, for example 20003 or 91032. The codes are in the error
+            code list (error_codes/index.yaml, shown in the Error-UI tab).
         path:
           type: string
           description: JSON path to what failed, using ids and codes, not positions.
@@ -561,16 +793,4359 @@ components:
       required:
         - type
         - code
-x-enum: {}
-x-tags: {}
-x-flows: []
-x-examples: {}
+    Address:
+      description: A postal address.
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the place, for example Seller 1 warehouse.
+        building:
+          type: string
+          description: Building name or number.
+        locality:
+          type: string
+          description: Locality or area name.
+        city:
+          type: string
+          description: City name, for example Bengaluru.
+        state:
+          type: string
+          description: State name, for example Karnataka.
+        country:
+          type: string
+          description: Country, ISO 3166-1 alpha-3 code, for example IND.
+          pattern: ^[A-Z]{3}$
+        area_code:
+          type: string
+          description: Postal code, for example 560037.
+    Location:
+      description: A place with an id, a position and an address.
+      type: object
+      properties:
+        id:
+          type: string
+          description: Location id, unique for the sender, for example L1.
+        gps:
+          type: string
+          description: Latitude and longitude as "lat,long", for example 12.9716,77.5946.
+          pattern: >-
+            ^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$
+        address:
+          $ref: '#/components/schemas/Address'
+      required:
+        - id
+        - gps
+        - address
+    Media:
+      description: A file with its format and link.
+      type: object
+      properties:
+        type:
+          type: string
+          description: Kind of content - image, image_360, video or model_3d.
+        mimetype:
+          type: string
+          description: >-
+            File format, for example image/jpeg, video/mp4, model/gltf-binary or
+            application/pdf.
+        url:
+          type: string
+          description: Link to the file.
+          format: uri
+        signature:
+          type: string
+          description: >-
+            Optional. The digital signature of the file signed by the sender, as
+            in Beckn core.
+        dsa:
+          type: string
+          description: >-
+            Optional. The signing algorithm used by the sender, as in Beckn
+            core.
+      required:
+        - mimetype
+        - url
+    Tag:
+      description: >-
+        A named group of code and value pairs, for example bap_terms, bpp_terms,
+        origin or attr. The codes and values are defined in the tags of the
+        specification.
+      type: object
+      properties:
+        code:
+          type: string
+          description: Code of the tag group, for example bap_terms.
+        list:
+          type: array
+          description: The code and value pairs of the group.
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+                description: Code of the pair, for example static_terms.
+              value:
+                type: string
+                description: Value of the pair, always a string.
+            required:
+              - code
+              - value
+      required:
+        - code
+        - list
+    Descriptor:
+      description: >-
+        Name and other details of an object. Where it is used says which fields
+        are sent.
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name.
+        short_desc:
+          type: string
+          description: Short description.
+        code:
+          type: string
+          description: Code. Its format is given where the descriptor is used.
+        symbol:
+          type: string
+          format: uri
+          description: Optional. URL of an icon or logo.
+        images:
+          type: array
+          description: Image URLs.
+          minItems: 1
+          items:
+            type: string
+            format: uri
+        media:
+          type: array
+          description: >-
+            Rich content - images, 360 images, videos and 3D models. The main
+            images stay in images.
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Media'
+              - type: object
+                required:
+                  - type
+        tags:
+          type: array
+          description: Tag groups.
+          items:
+            $ref: '#/components/schemas/Tag'
+    CostHead:
+      description: >-
+        One cost of a channel, sent in /search export_channels.cost_heads. One
+        object per rate - for example one freight and one export_packing_labels
+        object per weight band, and one object per category group where the rate
+        differs. The heads are applied in the order set out in the cost heads
+        document (Order of application).
+      type: object
+      properties:
+        code:
+          type: string
+          description: >-
+            Name of the cost - consumer_tax, marketplace_commission, freight,
+            ddp_handling_fee, customs_duty, statutory_handling_fee,
+            statutory_handling_fee_tax, import_tax, eor_fee, pick_pack_handover
+            or export_packing_labels. When each applies is in the cost heads
+            document.
+        cost_type:
+          type: string
+          description: >-
+            percentage (a % of an amount) or value (a fixed amount). Sent
+            together with cost_value.
+        cost_value:
+          type: string
+          description: >-
+            The rate or the fixed amount, as a decimal string. 20.00 means 20%
+            when cost_type is percentage; 9.50 is a fixed charge when cost_type
+            is value. In the channel currency, except pick_pack_handover and
+            export_packing_labels, which are in INR.
+          pattern: ^\d+(\.\d+)?$
+        export_category_ids:
+          type: array
+          description: >-
+            Categories this cost applies to, from the ONDC category list, for
+            example Fashion. Not sent = applies to all categories.
+          items:
+            type: string
+        price_includes_tax:
+          type: string
+          description: >-
+            consumer_tax only, and mandatory for it. Y - the consumer price
+            already includes the tax. N - the tax is added on top of the price.
+        weight_band:
+          type: string
+          description: >-
+            freight and export_packing_labels only, and mandatory for them.
+            Parcel weight band in kg that this amount covers, for example 0.5
+            means a parcel up to 0.5 kg.
+          pattern: ^\d+(\.\d+)?$
+        volumetric_divisor:
+          type: string
+          description: >-
+            freight only, optional. Number used to turn parcel size into weight
+            - length x breadth x height in cm, divided by this number, for
+            example 5000. The higher of actual and size weight is used for the
+            band.
+          pattern: ^\d+(\.\d+)?$
+        min_value:
+          type: string
+          description: >-
+            eor_fee only, optional. Minimum fee per order, in the channel
+            currency, for example 1.00. Applies when the percentage amount is
+            lower.
+          pattern: ^\d+(\.\d+)?$
+      required:
+        - code
+    ExportChannel:
+      description: >-
+        One overseas marketplace in the destination country (context.country),
+        sent in /search intent.export_channels.
+      type: object
+      properties:
+        id:
+          type: string
+          description: Channel id, unique for the buyer app, for example CH1.
+        name:
+          type: string
+          description: Channel name, for example Overseas marketplace 1.
+        description:
+          type: string
+          description: Short description of the channel.
+        threshold:
+          type: string
+          description: >-
+            Import value limit of the destination country, in the channel
+            currency, for example 135.00 (UK). Not sent if there is no limit.
+          pattern: ^\d+(\.\d+)?$
+        cost_heads:
+          type: array
+          description: >-
+            Costs for the channel, for example consumer tax, commission and
+            freight. They are applied in the order set out in the cost heads
+            document (Order of application).
+          items:
+            $ref: '#/components/schemas/CostHead'
+      required:
+        - id
+        - name
+    Item:
+      description: >-
+        A product of a seller, sent in /on_search. The seller price is per
+        channel, in INR, before export costs.
+      type: object
+      properties:
+        id:
+          type: string
+          description: Item id, unique for the seller, for example I1.
+        descriptor:
+          description: >-
+            The product - HS code, name, short description, images, and optional
+            rich content (media) and icon (symbol).
+          allOf:
+            - $ref: '#/components/schemas/Descriptor'
+            - type: object
+              properties:
+                code:
+                  type: string
+                  description: >-
+                    8-digit ITC-HS code in the type:code format, for example
+                    4:42029200.
+                  pattern: ^4:\d{8}$
+              required:
+                - code
+                - name
+                - images
+        export_category_id:
+          type: string
+          description: >-
+            Main category of the item, for example Fashion. If
+            intent.export_category_ids is sent in the /search this answers, it
+            is one of those values.
+        category_id:
+          type: string
+          description: >-
+            Sub-category of the item, inside one of the top-level categories,
+            from the category list, for example Handbags.
+        seller_prices:
+          type: array
+          description: >-
+            Price the seller wants per unit on each channel, in INR, before
+            export costs. One entry per channel. The item can be selected only
+            on these channels.
+          minItems: 1
+          items:
+            type: object
+            properties:
+              channel_id:
+                type: string
+                description: >-
+                  Channel id from export_channels.id in the /search this
+                  /on_search answers, for example CH1.
+              value:
+                type: string
+                description: >-
+                  INR the seller wants per unit on this channel, before export
+                  costs. It is not the selling price.
+                pattern: ^\d+(\.\d+)?$
+            required:
+              - channel_id
+              - value
+        compliance_documents:
+          type: array
+          description: >-
+            Compliance documents of the item, one entry per channel and document
+            code. Sent where a published compliance requirement applies to the
+            item and channel.
+          items:
+            type: object
+            properties:
+              channel_id:
+                type: string
+                description: >-
+                  Channel id from export_channels.id in the /search this
+                  /on_search answers, for example CH1.
+              code:
+                type: string
+                description: >-
+                  Code of the document, from the published compliance
+                  requirements.
+              media:
+                type: array
+                description: >-
+                  Document file, with mimetype and url. Sent when the document
+                  is ready.
+                minItems: 1
+                items:
+                  $ref: '#/components/schemas/Media'
+              value:
+                type: string
+                description: Text value, for example the material composition.
+              issuer:
+                type: string
+                description: Who issued the document.
+              valid_to:
+                type: string
+                format: date-time
+                description: Date until which the document is valid.
+              expected_by:
+                type: string
+                format: date-time
+                description: >-
+                  Date the seller expects to send the document. Sent instead of
+                  media when the document is not ready.
+            required:
+              - channel_id
+              - code
+        tags:
+          type: array
+          description: >-
+            Tag groups of the item - origin (country of origin) and attr (packed
+            weight and size, and the attributes of the category).
+          items:
+            $ref: '#/components/schemas/Tag'
+      required:
+        - id
+        - descriptor
+        - export_category_id
+        - category_id
+        - seller_prices
+    Provider:
+      description: >-
+        A seller who accepted the export terms, sent in /on_search with its
+        items and stock locations. The first /on_search sends the whole seller
+        (descriptor, creds, locations, items). An incremental /on_search sends
+        only what changed, with the seller id.
+      type: object
+      properties:
+        id:
+          type: string
+          description: Seller id, unique in the seller app, for example P1.
+        descriptor:
+          description: The seller - name, short description and optional logo (symbol).
+          allOf:
+            - $ref: '#/components/schemas/Descriptor'
+            - type: object
+              required:
+                - name
+        creds:
+          type: array
+          description: Seller legal identifiers, for example GSTIN.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                description: The identifier, for example GSTIN-29ABCDE1234F1Z5.
+              descriptor:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    description: For example Identifier.
+                  short_desc:
+                    type: string
+                    description: Name of the identifier, for example GSTIN.
+            required:
+              - id
+        locations:
+          type: array
+          description: Where the seller ships stock from, for example L1.
+          items:
+            $ref: '#/components/schemas/Location'
+        items:
+          type: array
+          description: Products of the seller. Not sent when time.label is disable.
+          items:
+            $ref: '#/components/schemas/Item'
+        offers:
+          type: array
+          description: >-
+            Offers of the seller on the channels. To add or change offers, send
+            the seller id and its offers in an incremental /on_search.
+          items:
+            $ref: '#/components/schemas/Offer'
+        time:
+          type: object
+          description: >-
+            Sent when the seller is stopped or restarted. Later changes to a
+            seller are sent as an incremental /on_search in the same
+            transaction.
+          properties:
+            label:
+              type: string
+              description: >-
+                disable (the seller is stopped) or enable (the seller is
+                restarted).
+            timestamp:
+              type: string
+              format: date-time
+              description: Time of the change.
+          required:
+            - label
+            - timestamp
+      required:
+        - id
+    Offer:
+      description: >-
+        An offer of a seller on one or more channels, sent in /on_search
+        providers.offers. The offer type is in descriptor.code. The condition of
+        the offer is in the qualifier tag and the benefit in the benefit tag.
+        See the offers document for what each type sends.
+      type: object
+      properties:
+        id:
+          type: string
+          description: >-
+            Offer id, unique for the seller, for example discp10. To end an
+            offer early, send the same id again with an earlier end time.
+        descriptor:
+          type: object
+          properties:
+            code:
+              type: string
+              description: Offer type - discount, buyXgetY, freebie, slab or combo.
+            images:
+              type: array
+              description: Banner image URLs of the offer.
+              items:
+                type: string
+                format: uri
+          required:
+            - code
+        channel_ids:
+          type: array
+          description: >-
+            Channels where the offer is valid, for example CH1. Channel ids come
+            from export_channels.id in the /search.
+          minItems: 1
+          items:
+            type: string
+        category_ids:
+          type: array
+          description: >-
+            Sub-categories the offer applies to, for example Handbags. Values
+            from the category_id of the items.
+          items:
+            type: string
+        item_ids:
+          type: array
+          description: >-
+            Ids of the items the offer applies to, for example I1. If neither
+            item_ids nor category_ids is sent, the offer applies to all items of
+            the seller in the cart on these channels.
+          items:
+            type: string
+        time:
+          type: object
+          description: >-
+            Validity of the offer. The consumer order must be placed between
+            range.start and range.end.
+          properties:
+            label:
+              type: string
+              description: Always valid.
+            range:
+              type: object
+              properties:
+                start:
+                  type: string
+                  format: date-time
+                  description: Start date and time of the offer.
+                end:
+                  type: string
+                  format: date-time
+                  description: End date and time of the offer.
+              required:
+                - start
+                - end
+          required:
+            - label
+            - range
+        tags:
+          type: array
+          description: >-
+            Tag groups of the offer - qualifier (the condition), benefit (what
+            the buyer gets) and meta (settings). Which codes each offer type
+            sends is in the offers document.
+          items:
+            $ref: '#/components/schemas/Tag'
+      required:
+        - id
+        - descriptor
+        - channel_ids
+        - time
+        - tags
+x-enum:
+  search:
+    context:
+      domain: &ref_0
+        - code: ONDC:EXP10
+          description: Domain of the ONDC Export (EXP) specification.
+      action:
+        - code: search
+          description: >-
+            The buyer app sends its export terms, channels and costs for one
+            destination country.
+      city: &ref_1
+        - code: '*'
+          description: Always "*" (all cities), because channels are defined per country.
+    message:
+      intent:
+        type:
+          - code: TERMS_AND_COSTS
+            description: >-
+              What the buyer app is asking for. Only value. The seller app
+              answers with the sellers who accepted the terms.
+        payment:
+          buyer_app_finder_fee_type:
+            - code: percent
+              description: >-
+                The buyer app finder fee is a percentage.
+                buyer_app_finder_fee_amount holds the percentage, for example 3.
+            - code: amount
+              description: >-
+                The buyer app finder fee is a fixed amount.
+                buyer_app_finder_fee_amount holds the amount.
+        export_channels:
+          cost_heads:
+            code:
+              - code: consumer_tax
+                description: >-
+                  Consumer tax (VAT, GST or sales tax) taken by the marketplace
+                  at checkout. When: UK up to GBP 135 on a marketplace, EU up to
+                  EUR 150 on an IOSS (Import One-Stop Shop, the EU import VAT
+                  scheme) marketplace. Basis: percentage of consumer price. It
+                  is taken off first, so the percentage heads below work on the
+                  price without tax, except marketplace_commission, which is
+                  taken on the consumer price. price_includes_tax Y: tax is
+                  taken out of the price. N: tax is added on top.
+              - code: marketplace_commission
+                description: >-
+                  Commission of the marketplace, netted from its payout. When:
+                  always. Basis: percentage of consumer price.
+              - code: freight
+                description: >-
+                  International freight including fuel. When: always. Basis:
+                  fixed per parcel, by weight band (weight_band) and lane.
+                  Volumetric weight is length x breadth x height in cm divided
+                  by volumetric_divisor.
+              - code: ddp_handling_fee
+                description: >-
+                  Handling fee of DDP (Delivered Duty Paid) shipping, where duty
+                  and fees are paid in advance so the consumer pays nothing at
+                  the door. When: UK only above GBP 135; EU and Oman on every
+                  order. Basis: fixed per parcel, by lane. Zero where no customs
+                  debt arises.
+              - code: customs_duty
+                description: >-
+                  Customs duty. When: UK only above GBP 135; Oman only above OMR
+                  100; EU on every order. Basis: above the threshold a
+                  percentage of customs value; EU up to EUR 150 a fixed amount
+                  per tariff line (for example EUR 3).
+              - code: statutory_handling_fee
+                description: >-
+                  EU handling fee. When: EU on every order. Basis: fixed per
+                  tariff line (for example EUR 2). Changes on the legal date,
+                  not on notice.
+              - code: statutory_handling_fee_tax
+                description: >-
+                  Tax on the EU handling fee. When: EU on every order. Basis:
+                  fixed per tariff line (for example EUR 0.38, which is 19% of
+                  EUR 2.00).
+              - code: import_tax
+                description: >-
+                  Import tax (unrecoverable). When: EU non-IOSS marketplaces or
+                  above EUR 150; Oman always. Basis: percentage of customs value
+                  plus freight, duty and fees.
+              - code: eor_fee
+                description: >-
+                  Fee of the exporter of record (EoR). When: always. Basis:
+                  percentage of the price without tax, by category, with a
+                  minimum per order (min_value).
+              - code: pick_pack_handover
+                description: >-
+                  Warehouse work on each order - picking, packing, attaching the
+                  documents and handing the parcel to the carrier. When: always.
+                  Basis: fixed per parcel, in INR (converted at fx_rate). There
+                  is one packing route, so there is one rate.
+              - code: export_packing_labels
+                description: >-
+                  Outer export carton or mailer and its labels. When: always.
+                  Basis: fixed per parcel, in INR, by weight band (converted at
+                  fx_rate).
+            cost_type:
+              - code: percentage
+                description: >-
+                  cost_value is a percentage of an amount, for example 20.00
+                  means 20%.
+              - code: value
+                description: cost_value is a fixed amount, for example 9.50.
+            price_includes_tax:
+              - code: 'Y'
+                description: >-
+                  consumer_tax only. The consumer price already includes the
+                  tax.
+              - code: 'N'
+                description: consumer_tax only. The tax is added on top of the price.
+  on_search:
+    context:
+      domain: *ref_0
+      action:
+        - code: on_search
+          description: >-
+            The seller app sends the sellers who accepted the terms, with their
+            items, prices in INR and compliance.
+      city: *ref_1
+    message:
+      catalog:
+        bpp/providers:
+          time:
+            label:
+              - code: enable
+                description: >-
+                  The seller is restarted. Sent with the timestamp of the
+                  change.
+              - code: disable
+                description: >-
+                  The seller is stopped. Sent with the timestamp of the change;
+                  no items are sent.
+          items:
+            descriptor:
+              media:
+                type:
+                  - code: image
+                    description: >-
+                      A picture of the item, other than the main images in
+                      descriptor.images.
+                  - code: image_360
+                    description: A 360 degree image of the item.
+                  - code: video
+                    description: A video of the item.
+                  - code: model_3d
+                    description: A 3D model of the item.
+          offers:
+            descriptor:
+              code:
+                - code: discount
+                  description: >-
+                    A percentage or an amount off. Qualifier: min_value
+                    (optional). Benefit: value_type, value, value_cap
+                    (optional). Applies once per order, on the combined price of
+                    the matching items. Without item_ids and category_ids it is
+                    a cart offer.
+                - code: buyXgetY
+                  description: >-
+                    Buy X units, get Y more. Qualifier: item_count, min_value
+                    (optional). Benefit: item_count, item_id (optional - the
+                    same item if not sent), item_value (0.00 = free). Units of
+                    each item are counted separately and the offer repeats for
+                    every X units.
+                - code: freebie
+                  description: >-
+                    A free item for an order of at least a value. Qualifier:
+                    min_value (optional). Benefit: item_count, item_id. The free
+                    item must be in the seller's catalogue for the same channel.
+                - code: slab
+                  description: >-
+                    A discount by quantity slab. Qualifier: item_count,
+                    item_count_upper (not sent if there is no upper limit),
+                    min_value (optional). Benefit: value_type, value, value_cap.
+                    Applies once per order; the units of each item are counted
+                    separately.
+                - code: combo
+                  description: >-
+                    A discount when another item is bought together. Qualifier:
+                    item_id (the other item; one entry for each other item),
+                    min_value (optional). Benefit: value_type, value, value_cap.
+                    Applies once per order.
+            time:
+              label:
+                - code: valid
+                  description: >-
+                    The validity of the offer. The consumer order must be placed
+                    between range.start and range.end.
+  catalog_status:
+    context:
+      domain: *ref_0
+      action:
+        - code: catalog_status
+          description: >-
+            The buyer app tells the seller app which items of an /on_search are
+            listed and which are rejected, per channel.
+      city: *ref_1
+    message:
+      catalog_status:
+        state:
+          descriptor:
+            code:
+              - code: PROCESSED
+                description: >-
+                  The buyer app has checked the whole /on_search. The listed
+                  items are in listings and the rejected ones in errors.
+      refs:
+        code:
+          - code: PROVIDER-LINK
+            description: Link to the seller page on the buyer app. id is the seller id.
+          - code: ITEM-LINK
+            description: >-
+              Link to the item page on the buyer app, for one item on one
+              channel. id is the item id and path shows the channel.
+    errors:
+      type:
+        - code: ITEM-ERROR
+          description: >-
+            An item is rejected. path points to the item, or to its compliance
+            document.
+        - code: PROVIDER-ERROR
+          description: A whole seller is rejected. path points to the seller.
+        - code: BPP-ERROR
+          description: The whole catalog is rejected. path is message.catalog.
+x-tags:
+  search:
+    message:
+      intent:
+        tags:
+          - code: bap_terms
+            description: Export terms of the buyer app (BNP).
+            list:
+              - code: static_terms
+                description: >-
+                  Link to the export terms the seller accepted earlier. Empty
+                  ("") when terms are sent for the first time.
+              - code: static_terms_new
+                description: >-
+                  Link to the new export terms. The version number is part of
+                  the link, so each new version has a new link.
+              - code: effective_date
+                description: >-
+                  Date and time from which the terms in static_terms_new apply.
+                  Sent with static_terms_new.
+  on_search:
+    message:
+      catalog:
+        bpp/descriptor:
+          tags:
+            - code: bpp_terms
+              description: Terms of the seller app (SNP).
+              list:
+                - code: mandatory_arbitration
+                  description: Whether disputes go to arbitration first, true or false.
+                - code: court_jurisdiction
+                  description: >-
+                    City whose courts handle disputes, for example Bengaluru.
+                    /on_confirm repeats it.
+        bpp/providers:
+          items:
+            tags:
+              - code: origin
+                description: Origin of the item.
+                list:
+                  - code: country
+                    description: >-
+                      Country of origin of the item, ISO 3166-1 alpha-3 code,
+                      for example IND.
+              - code: attr
+                description: >-
+                  Product details of the item - packed weight and size, and the
+                  attributes of the category.
+                list:
+                  - code: weight
+                    description: Packed weight in kg, for example 0.450.
+                  - code: length
+                    description: Packed length in cm.
+                  - code: breadth
+                    description: Packed breadth in cm.
+                  - code: height
+                    description: Packed height in cm. Must be more than 0.
+                  - code: brand
+                    description: Brand of the item. Attribute code, as per category.
+                  - code: colour
+                    description: Colour of the item as a hex code, for example
+                  - code: material
+                    description: >-
+                      Material of the item, for example cotton. Attribute code,
+                      as per category.
+                  - code: pattern
+                    description: >-
+                      Pattern of the item, for example solid/plain. Attribute
+                      code, as per category.
+          offers:
+            tags:
+              - code: qualifier
+                description: >-
+                  The condition of the offer. The codes sent depend on the offer
+                  type (see the offers document). item_count_upper is not sent
+                  if there is no upper limit. min_value is in INR.
+                list:
+                  - code: min_value
+                    description: >-
+                      Minimum value of the matching items, in INR, as the
+                      consumer price shown on the channel without shipping.
+                  - code: item_count
+                    description: >-
+                      Number of units needed (buyXgetY, slab). For slab it is
+                      the lower limit of the slab.
+                  - code: item_count_upper
+                    description: >-
+                      Upper limit of the slab, in units. Not sent if there is no
+                      upper limit.
+                  - code: item_id
+                    description: >-
+                      Combo only. The other item that must be bought together.
+                      Send one item_id entry for each other item.
+              - code: benefit
+                description: >-
+                  What the buyer gets. The codes sent depend on the offer type
+                  (see the offers document). value is in INR when value_type is
+                  amount; value_cap and item_value are always in INR.
+                list:
+                  - code: value_type
+                    description: percent or amount.
+                  - code: value
+                    description: >-
+                      The discount, as a negative number, for example -10.00. A
+                      percentage when value_type is percent, INR when it is
+                      amount.
+                  - code: value_cap
+                    description: >-
+                      The maximum discount, in INR, as a negative number, for
+                      example -500.00.
+                  - code: item_id
+                    description: The extra item the buyer gets (buyXgetY, freebie).
+                  - code: item_count
+                    description: Number of extra units the buyer gets (buyXgetY, freebie).
+                  - code: item_value
+                    description: Price of the extra item, in INR. 0.00 means free.
+              - code: meta
+                description: Settings of the offer.
+                list:
+                  - code: additive
+                    description: >-
+                      yes if the offer can be used together with other offers on
+                      the same order, no if it must be used alone. There is no
+                      auto code, as the channel always applies the offer.
+x-flows:
+  - summary: Export catalog - all items listed
+    details:
+      - description: >-
+          Start here. The success path in the onboarding transaction (T1): terms
+          and channels, the catalogue with all its documents, and every item
+          listed.
+        mermaid: |-
+          sequenceDiagram
+            title Export catalog - all items listed
+            participant Buyer App (BNP)
+            participant Seller App (SNP)
+            Buyer App (BNP)->>Seller App (SNP): /search - terms and channels (GBR)
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Note over Seller App (SNP): Reads and accepts the export terms (offline)
+            Seller App (SNP)->>Buyer App (BNP): /on_search - full catalogue with all documents
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - all items listed
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+    steps:
+      - summary: >-
+          Buyer app to seller apps: the export terms and two channels of the UK,
+          CH1 and CH2 (message_id M1). Next, each seller reads and accepts the
+          terms.
+        api: search
+        example:
+          value: &ref_2
+            context:
+              domain: ONDC:EXP10
+              action: search
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              transaction_id: T1
+              message_id: M1
+              timestamp: '2026-12-01T08:00:00.000Z'
+              ttl: PT30S
+            message:
+              intent:
+                type: TERMS_AND_COSTS
+                export_category_ids:
+                  - Fashion
+                category_ids:
+                  - Handbags
+                  - Pouch
+                fulfillments:
+                  - end:
+                      location:
+                        id: WH1
+                        gps: 12.9716,77.5946
+                        address:
+                          name: EoR declared warehouse
+                          building: building name
+                          locality: locality name
+                          city: Bengaluru
+                          state: Karnataka
+                          country: IND
+                          area_code: '560037'
+                currency: GBP
+                fx_rate: '110.00'
+                payment:
+                  buyer_app_finder_fee_type: percent
+                  buyer_app_finder_fee_amount: '3'
+                export_channels:
+                  - id: CH1
+                    name: Overseas marketplace 1
+                    description: Overseas marketplace 1 (OSM1) in the UK
+                  - id: CH2
+                    name: Overseas marketplace 2
+                    description: Overseas marketplace 2 (OSM2) in the UK
+                tags:
+                  - code: bap_terms
+                    list:
+                      - code: static_terms
+                        value: ''
+                      - code: static_terms_new
+                        value: https://bnp.example.com/ondc/terms/export/1.0/tc.pdf
+                      - code: effective_date
+                        value: '2026-12-15T00:00:00.000Z'
+      - summary: >-
+          Seller app to buyer app: the sellers who accepted the terms, with
+          items, INR prices per channel and every compliance document. Same
+          message_id as the /search (M1). Next, the buyer app checks it.
+        api: on_search
+        example:
+          value: &ref_4
+            context:
+              domain: ONDC:EXP10
+              action: on_search
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M1
+              timestamp: '2026-12-01T08:00:30.000Z'
+              ttl: PT30S
+            message:
+              catalog:
+                bpp/descriptor:
+                  name: Seller NP
+                  short_desc: Export seller network participant
+                  tags:
+                    - code: bpp_terms
+                      list:
+                        - code: mandatory_arbitration
+                          value: 'false'
+                        - code: court_jurisdiction
+                          value: Bengaluru
+                bpp/providers:
+                  - id: P1
+                    descriptor:
+                      name: Seller 1
+                      short_desc: Maker of cotton and jute bags
+                    creds:
+                      - id: GSTIN-29ABCDE1234F1Z5
+                        descriptor:
+                          code: Identifier
+                          short_desc: GSTIN
+                    locations:
+                      - id: L1
+                        gps: 26.9124,75.7873
+                        address:
+                          name: Seller 1 warehouse
+                          building: building name
+                          locality: locality name
+                          city: Jaipur
+                          state: Rajasthan
+                          country: IND
+                          area_code: '302001'
+                    items:
+                      - id: I1
+                        descriptor:
+                          code: '4:42029200'
+                          name: Cotton canvas tote bag
+                          short_desc: Cotton canvas tote bag with long handles
+                          images:
+                            - https://snp.example.com/images/i1.png
+                          media:
+                            - type: image
+                              mimetype: image/jpeg
+                              url: https://snp.example.com/images/i1-lifestyle.jpg
+                            - type: image_360
+                              mimetype: image/jpeg
+                              url: https://snp.example.com/images/i1-360.jpg
+                            - type: video
+                              mimetype: video/mp4
+                              url: https://snp.example.com/videos/i1.mp4
+                            - type: model_3d
+                              mimetype: model/gltf-binary
+                              url: https://snp.example.com/models/i1.glb
+                        export_category_id: Fashion
+                        category_id: Handbags
+                        seller_prices:
+                          - channel_id: CH1
+                            value: '1225.00'
+                          - channel_id: CH2
+                            value: '1320.00'
+                        compliance_documents:
+                          - channel_id: CH1
+                            code: material_composition
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/material-i1.pdf
+                          - channel_id: CH2
+                            code: material_composition
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/material-i1.pdf
+                        tags:
+                          - code: origin
+                            list:
+                              - code: country
+                                value: IND
+                          - code: attr
+                            list:
+                              - code: weight
+                                value: '0.450'
+                              - code: length
+                                value: '40.0'
+                              - code: breadth
+                                value: '35.0'
+                              - code: height
+                                value: '1.5'
+                              - code: brand
+                                value: Brand name
+                              - code: colour
+                                value: '#F5F5DC'
+                              - code: material
+                                value: cotton
+                      - id: I2
+                        descriptor:
+                          code: '4:42022290'
+                          name: Jute shopping bag
+                          short_desc: Reusable jute shopping bag with cotton handles
+                          images:
+                            - https://snp.example.com/images/i2.png
+                        export_category_id: Fashion
+                        category_id: Handbags
+                        seller_prices:
+                          - channel_id: CH1
+                            value: '829.00'
+                        compliance_documents:
+                          - channel_id: CH1
+                            code: material_composition
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/material-i2.pdf
+                            value: Jute with cotton lining
+                          - channel_id: CH1
+                            code: lab_test_certificate
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/lab-report-i2.pdf
+                              - mimetype: video/mp4
+                                url: https://snp.example.com/videos/lab-test-i2.mp4
+                            issuer: Lab name
+                        tags:
+                          - code: origin
+                            list:
+                              - code: country
+                                value: IND
+                          - code: attr
+                            list:
+                              - code: weight
+                                value: '0.400'
+                              - code: length
+                                value: '35.0'
+                              - code: breadth
+                                value: '30.0'
+                              - code: height
+                                value: '2.0'
+                              - code: brand
+                                value: Brand name
+                              - code: colour
+                                value: '#8B4513'
+                              - code: material
+                                value: jute
+                              - code: pattern
+                                value: solid/plain
+      - summary: >-
+          Buyer app to seller app: I1 is listed on CH1 and CH2, and I2 on CH1
+          (message_id M2). Listed items go live after the warehouse quality
+          check.
+        api: catalog_status
+        example:
+          value: &ref_5
+            context:
+              domain: ONDC:EXP10
+              action: catalog_status
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M2
+              timestamp: '2026-12-01T08:05:00.000Z'
+              ttl: PT30S
+            message:
+              catalog_status:
+                state:
+                  descriptor:
+                    code: PROCESSED
+                listings:
+                  - path: >-
+                      message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')]
+                  - path: >-
+                      message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH2')]
+                  - path: >-
+                      message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I2')].seller_prices[?(@.channel_id=='CH1')]
+              refs:
+                - id: P1
+                  code: PROVIDER-LINK
+                  path: message.catalog.bpp/providers[?(@.id=='P1')]
+                  uri: https://bnp.example.com/sellers/P1
+                - id: I1
+                  code: ITEM-LINK
+                  path: >-
+                    message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')]
+                  uri: https://bnp.example.com/CH1/items/P1/I1
+                - id: I1
+                  code: ITEM-LINK
+                  path: >-
+                    message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH2')]
+                  uri: https://bnp.example.com/CH2/items/P1/I1
+                - id: I2
+                  code: ITEM-LINK
+                  path: >-
+                    message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I2')].seller_prices[?(@.channel_id=='CH1')]
+                  uri: https://bnp.example.com/CH1/items/P1/I2
+  - summary: Export catalog - item rejected and corrected
+    details:
+      - description: >-
+          How a rejected item is fixed: the buyer app rejects I2 on CH1, the
+          seller app sends only that item again, and the buyer app lists it.
+        mermaid: |-
+          sequenceDiagram
+            title Export catalog - item rejected and corrected
+            participant Buyer App (BNP)
+            participant Seller App (SNP)
+            Buyer App (BNP)->>Seller App (SNP): /search - terms and channels (GBR)
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Note over Seller App (SNP): Reads and accepts the export terms (offline)
+            Seller App (SNP)->>Buyer App (BNP): /on_search - full catalogue, I2 report pending
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - I1 listed, I2 rejected (91032)
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Seller App (SNP)->>Buyer App (BNP): /on_search - incremental, corrected item I2
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - I2 listed
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+    steps:
+      - summary: >-
+          Buyer app to seller apps: the export terms and two channels of the UK,
+          CH1 and CH2 (message_id M1). Next, each seller reads and accepts the
+          terms.
+        api: search
+        example:
+          value: *ref_2
+      - summary: >-
+          Seller app to buyer app: the sellers who accepted the terms, with
+          items, INR prices per channel and compliance documents; the lab test
+          report of I2 is not ready, so only its expected date is sent. Same
+          message_id as the /search (M1). Next, the buyer app checks it.
+        api: on_search
+        example:
+          value: &ref_8
+            context:
+              domain: ONDC:EXP10
+              action: on_search
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M1
+              timestamp: '2026-12-01T08:00:30.000Z'
+              ttl: PT30S
+            message:
+              catalog:
+                bpp/descriptor:
+                  name: Seller NP
+                  short_desc: Export seller network participant
+                  tags:
+                    - code: bpp_terms
+                      list:
+                        - code: mandatory_arbitration
+                          value: 'false'
+                        - code: court_jurisdiction
+                          value: Bengaluru
+                bpp/providers:
+                  - id: P1
+                    descriptor:
+                      name: Seller 1
+                      short_desc: Maker of cotton and jute bags
+                    creds:
+                      - id: GSTIN-29ABCDE1234F1Z5
+                        descriptor:
+                          code: Identifier
+                          short_desc: GSTIN
+                    locations:
+                      - id: L1
+                        gps: 26.9124,75.7873
+                        address:
+                          name: Seller 1 warehouse
+                          building: building name
+                          locality: locality name
+                          city: Jaipur
+                          state: Rajasthan
+                          country: IND
+                          area_code: '302001'
+                    items:
+                      - id: I1
+                        descriptor:
+                          code: '4:42029200'
+                          name: Cotton canvas tote bag
+                          short_desc: Cotton canvas tote bag with long handles
+                          images:
+                            - https://snp.example.com/images/i1.png
+                          media:
+                            - type: image
+                              mimetype: image/jpeg
+                              url: https://snp.example.com/images/i1-lifestyle.jpg
+                            - type: image_360
+                              mimetype: image/jpeg
+                              url: https://snp.example.com/images/i1-360.jpg
+                            - type: video
+                              mimetype: video/mp4
+                              url: https://snp.example.com/videos/i1.mp4
+                            - type: model_3d
+                              mimetype: model/gltf-binary
+                              url: https://snp.example.com/models/i1.glb
+                        export_category_id: Fashion
+                        category_id: Handbags
+                        seller_prices:
+                          - channel_id: CH1
+                            value: '1225.00'
+                          - channel_id: CH2
+                            value: '1320.00'
+                        compliance_documents:
+                          - channel_id: CH1
+                            code: material_composition
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/material-i1.pdf
+                          - channel_id: CH2
+                            code: material_composition
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/material-i1.pdf
+                        tags:
+                          - code: origin
+                            list:
+                              - code: country
+                                value: IND
+                          - code: attr
+                            list:
+                              - code: weight
+                                value: '0.450'
+                              - code: length
+                                value: '40.0'
+                              - code: breadth
+                                value: '35.0'
+                              - code: height
+                                value: '1.5'
+                              - code: brand
+                                value: Brand name
+                              - code: colour
+                                value: '#F5F5DC'
+                              - code: material
+                                value: cotton
+                      - id: I2
+                        descriptor:
+                          code: '4:42022290'
+                          name: Jute shopping bag
+                          short_desc: Reusable jute shopping bag with cotton handles
+                          images:
+                            - https://snp.example.com/images/i2.png
+                        export_category_id: Fashion
+                        category_id: Handbags
+                        seller_prices:
+                          - channel_id: CH1
+                            value: '829.00'
+                        compliance_documents:
+                          - channel_id: CH1
+                            code: material_composition
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/material-i2.pdf
+                            value: Jute with cotton lining
+                          - channel_id: CH1
+                            code: lab_test_certificate
+                            expected_by: '2026-12-07T00:00:00.000Z'
+                        tags:
+                          - code: origin
+                            list:
+                              - code: country
+                                value: IND
+                          - code: attr
+                            list:
+                              - code: weight
+                                value: '0.400'
+                              - code: length
+                                value: '35.0'
+                              - code: breadth
+                                value: '30.0'
+                              - code: height
+                                value: '2.0'
+                              - code: brand
+                                value: Brand name
+                              - code: colour
+                                value: '#8B4513'
+                              - code: material
+                                value: jute
+                              - code: pattern
+                                value: solid/plain
+      - summary: >-
+          Buyer app to seller app: I1 is listed on CH1 and CH2. I2 is rejected
+          on CH1 because its lab test report is missing, ITEM-ERROR 91032
+          (message_id M2).
+        api: catalog_status
+        example:
+          value: &ref_3
+            context:
+              domain: ONDC:EXP10
+              action: catalog_status
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M2
+              timestamp: '2026-12-01T08:05:00.000Z'
+              ttl: PT30S
+            errors:
+              - type: ITEM-ERROR
+                code: '91032'
+                path: >-
+                  message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I2')].compliance_documents[?(@.code=='lab_test_certificate'
+                  && @.channel_id=='CH1')]
+                message: Lab test report is missing
+            message:
+              catalog_status:
+                state:
+                  descriptor:
+                    code: PROCESSED
+                listings:
+                  - path: >-
+                      message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')]
+                  - path: >-
+                      message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH2')]
+              refs:
+                - id: P1
+                  code: PROVIDER-LINK
+                  path: message.catalog.bpp/providers[?(@.id=='P1')]
+                  uri: https://bnp.example.com/sellers/P1
+                - id: I1
+                  code: ITEM-LINK
+                  path: >-
+                    message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')]
+                  uri: https://bnp.example.com/CH1/items/P1/I1
+                - id: I1
+                  code: ITEM-LINK
+                  path: >-
+                    message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH2')]
+                  uri: https://bnp.example.com/CH2/items/P1/I1
+      - summary: >-
+          Seller app to buyer app, incremental, new message_id (M6): only I2,
+          now with its lab test report.
+        api: on_search
+        example:
+          value: &ref_13
+            context:
+              domain: ONDC:EXP10
+              action: on_search
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M6
+              timestamp: '2026-12-07T09:00:00.000Z'
+              ttl: PT30S
+            message:
+              catalog:
+                bpp/providers:
+                  - id: P1
+                    items:
+                      - id: I2
+                        descriptor:
+                          code: '4:42022290'
+                          name: Jute shopping bag
+                          short_desc: Reusable jute shopping bag with cotton handles
+                          images:
+                            - https://snp.example.com/images/i2.png
+                        export_category_id: Fashion
+                        category_id: Handbags
+                        seller_prices:
+                          - channel_id: CH1
+                            value: '829.00'
+                        compliance_documents:
+                          - channel_id: CH1
+                            code: material_composition
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/material-i2.pdf
+                            value: Jute with cotton lining
+                          - channel_id: CH1
+                            code: lab_test_certificate
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/lab-report-i2.pdf
+                              - mimetype: video/mp4
+                                url: https://snp.example.com/videos/lab-test-i2.mp4
+                            issuer: Lab name
+                        tags:
+                          - code: origin
+                            list:
+                              - code: country
+                                value: IND
+                          - code: attr
+                            list:
+                              - code: weight
+                                value: '0.400'
+                              - code: length
+                                value: '35.0'
+                              - code: breadth
+                                value: '30.0'
+                              - code: height
+                                value: '2.0'
+                              - code: brand
+                                value: Brand name
+                              - code: colour
+                                value: '#8B4513'
+                              - code: material
+                                value: jute
+                              - code: pattern
+                                value: solid/plain
+      - summary: 'Buyer app to seller app: I2 is listed on CH1 (message_id M7).'
+        api: catalog_status
+        example:
+          value: &ref_14
+            context:
+              domain: ONDC:EXP10
+              action: catalog_status
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M7
+              timestamp: '2026-12-07T09:05:00.000Z'
+              ttl: PT30S
+            message:
+              catalog_status:
+                state:
+                  descriptor:
+                    code: PROCESSED
+                listings:
+                  - path: >-
+                      message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I2')].seller_prices[?(@.channel_id=='CH1')]
+              refs:
+                - id: P1
+                  code: PROVIDER-LINK
+                  path: message.catalog.bpp/providers[?(@.id=='P1')]
+                  uri: https://bnp.example.com/sellers/P1
+                - id: I2
+                  code: ITEM-LINK
+                  path: >-
+                    message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I2')].seller_prices[?(@.channel_id=='CH1')]
+                  uri: https://bnp.example.com/CH1/items/P1/I2
+  - summary: Export catalog - with offer
+    details:
+      - description: >-
+          How an offer is published with the catalogue and ended early. Offers
+          are optional. The buyer app sends one /catalog_status for each
+          /on_search.
+        mermaid: |-
+          sequenceDiagram
+            title Export catalog - with offer
+            participant Buyer App (BNP)
+            participant Seller App (SNP)
+            Buyer App (BNP)->>Seller App (SNP): /search - terms and channels (GBR)
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Note over Seller App (SNP): Reads and accepts the export terms (offline)
+            Seller App (SNP)->>Buyer App (BNP): /on_search - full catalogue with offer discp10
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - I1 listed, I2 rejected (91032)
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Seller App (SNP)->>Buyer App (BNP): /on_search - incremental, discp10 ends early
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - result
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+    steps:
+      - summary: >-
+          Buyer app to seller apps: the export terms and two channels of the UK,
+          CH1 and CH2 (message_id M1). Next, each seller reads and accepts the
+          terms.
+        api: search
+        example:
+          value: *ref_2
+      - summary: >-
+          Seller app to buyer app: the sellers who accepted the terms, with
+          items, INR prices per channel and compliance documents (the lab test
+          report of I2 is pending), plus the offer discp10: 10% off I1 on CH1.
+          Same message_id as the /search (M1). Next, the buyer app checks it.
+        api: on_search
+        example:
+          value: &ref_7
+            context:
+              domain: ONDC:EXP10
+              action: on_search
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M1
+              timestamp: '2026-12-01T08:00:30.000Z'
+              ttl: PT30S
+            message:
+              catalog:
+                bpp/descriptor:
+                  name: Seller NP
+                  short_desc: Export seller network participant
+                  tags:
+                    - code: bpp_terms
+                      list:
+                        - code: mandatory_arbitration
+                          value: 'false'
+                        - code: court_jurisdiction
+                          value: Bengaluru
+                bpp/providers:
+                  - id: P1
+                    descriptor:
+                      name: Seller 1
+                      short_desc: Maker of cotton and jute bags
+                    creds:
+                      - id: GSTIN-29ABCDE1234F1Z5
+                        descriptor:
+                          code: Identifier
+                          short_desc: GSTIN
+                    locations:
+                      - id: L1
+                        gps: 26.9124,75.7873
+                        address:
+                          name: Seller 1 warehouse
+                          building: building name
+                          locality: locality name
+                          city: Jaipur
+                          state: Rajasthan
+                          country: IND
+                          area_code: '302001'
+                    items:
+                      - id: I1
+                        descriptor:
+                          code: '4:42029200'
+                          name: Cotton canvas tote bag
+                          short_desc: Cotton canvas tote bag with long handles
+                          images:
+                            - https://snp.example.com/images/i1.png
+                          media:
+                            - type: image
+                              mimetype: image/jpeg
+                              url: https://snp.example.com/images/i1-lifestyle.jpg
+                            - type: image_360
+                              mimetype: image/jpeg
+                              url: https://snp.example.com/images/i1-360.jpg
+                            - type: video
+                              mimetype: video/mp4
+                              url: https://snp.example.com/videos/i1.mp4
+                            - type: model_3d
+                              mimetype: model/gltf-binary
+                              url: https://snp.example.com/models/i1.glb
+                        export_category_id: Fashion
+                        category_id: Handbags
+                        seller_prices:
+                          - channel_id: CH1
+                            value: '1225.00'
+                          - channel_id: CH2
+                            value: '1320.00'
+                        compliance_documents:
+                          - channel_id: CH1
+                            code: material_composition
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/material-i1.pdf
+                          - channel_id: CH2
+                            code: material_composition
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/material-i1.pdf
+                        tags:
+                          - code: origin
+                            list:
+                              - code: country
+                                value: IND
+                          - code: attr
+                            list:
+                              - code: weight
+                                value: '0.450'
+                              - code: length
+                                value: '40.0'
+                              - code: breadth
+                                value: '35.0'
+                              - code: height
+                                value: '1.5'
+                              - code: brand
+                                value: Brand name
+                              - code: colour
+                                value: '#F5F5DC'
+                              - code: material
+                                value: cotton
+                      - id: I2
+                        descriptor:
+                          code: '4:42022290'
+                          name: Jute shopping bag
+                          short_desc: Reusable jute shopping bag with cotton handles
+                          images:
+                            - https://snp.example.com/images/i2.png
+                        export_category_id: Fashion
+                        category_id: Handbags
+                        seller_prices:
+                          - channel_id: CH1
+                            value: '829.00'
+                        compliance_documents:
+                          - channel_id: CH1
+                            code: material_composition
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/material-i2.pdf
+                            value: Jute with cotton lining
+                          - channel_id: CH1
+                            code: lab_test_certificate
+                            expected_by: '2026-12-07T00:00:00.000Z'
+                        tags:
+                          - code: origin
+                            list:
+                              - code: country
+                                value: IND
+                          - code: attr
+                            list:
+                              - code: weight
+                                value: '0.400'
+                              - code: length
+                                value: '35.0'
+                              - code: breadth
+                                value: '30.0'
+                              - code: height
+                                value: '2.0'
+                              - code: brand
+                                value: Brand name
+                              - code: colour
+                                value: '#8B4513'
+                              - code: material
+                                value: jute
+                              - code: pattern
+                                value: solid/plain
+                    offers:
+                      - id: discp10
+                        descriptor:
+                          code: discount
+                          images:
+                            - https://snp.example.com/images/discp10.png
+                        channel_ids:
+                          - CH1
+                        item_ids:
+                          - I1
+                        time:
+                          label: valid
+                          range:
+                            start: '2026-12-20T00:00:00.000Z'
+                            end: '2026-12-31T23:59:59.000Z'
+                        tags:
+                          - code: qualifier
+                            list:
+                              - code: min_value
+                                value: '1000.00'
+                          - code: benefit
+                            list:
+                              - code: value_type
+                                value: percent
+                              - code: value
+                                value: '-10.00'
+                              - code: value_cap
+                                value: '-500.00'
+                          - code: meta
+                            list:
+                              - code: additive
+                                value: 'yes'
+      - summary: >-
+          Buyer app to seller app: I1 is listed on CH1 and CH2. I2 is rejected
+          on CH1 because its lab test report is missing, ITEM-ERROR 91032
+          (message_id M2).
+        api: catalog_status
+        example:
+          value: *ref_3
+      - summary: >-
+          Seller app to buyer app, incremental, new message_id (M8): the offer
+          discp10 with the same id and an earlier end date.
+        api: on_search
+        example:
+          value: &ref_12
+            context:
+              domain: ONDC:EXP10
+              action: on_search
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M8
+              timestamp: '2026-12-15T09:00:00.000Z'
+              ttl: PT30S
+            message:
+              catalog:
+                bpp/providers:
+                  - id: P1
+                    offers:
+                      - id: discp10
+                        descriptor:
+                          code: discount
+                          images:
+                            - https://snp.example.com/images/discp10.png
+                        channel_ids:
+                          - CH1
+                        item_ids:
+                          - I1
+                        time:
+                          label: valid
+                          range:
+                            start: '2026-12-20T00:00:00.000Z'
+                            end: '2026-12-28T23:59:59.000Z'
+                        tags:
+                          - code: qualifier
+                            list:
+                              - code: min_value
+                                value: '1000.00'
+                          - code: benefit
+                            list:
+                              - code: value_type
+                                value: percent
+                              - code: value
+                                value: '-10.00'
+                              - code: value_cap
+                                value: '-500.00'
+                          - code: meta
+                            list:
+                              - code: additive
+                                value: 'yes'
+  - summary: Export catalog - with cost heads
+    details:
+      - description: >-
+          How the buyer app sends the costs of a channel in /search, so that the
+          seller knows them before pricing. Cost heads are optional.
+        mermaid: |-
+          sequenceDiagram
+            title Export catalog - with cost heads
+            participant Buyer App (BNP)
+            participant Seller App (SNP)
+            Buyer App (BNP)->>Seller App (SNP): /search - terms, channels and cost heads (GBR)
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Note over Seller App (SNP): Reads and accepts the export terms (offline)
+            Seller App (SNP)->>Buyer App (BNP): /on_search - full catalogue with all documents
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - all items listed
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+    steps:
+      - summary: >-
+          Buyer app to seller apps: the export terms and channels, with the cost
+          heads of CH1 (message_id M1). Cost heads are optional; the calls are
+          the same without them.
+        api: search
+        example:
+          value: &ref_6
+            context:
+              domain: ONDC:EXP10
+              action: search
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              transaction_id: T1
+              message_id: M1
+              timestamp: '2026-12-01T08:00:00.000Z'
+              ttl: PT30S
+            message:
+              intent:
+                type: TERMS_AND_COSTS
+                currency: GBP
+                payment:
+                  buyer_app_finder_fee_type: percent
+                  buyer_app_finder_fee_amount: '3'
+                fx_rate: '110.00'
+                export_category_ids:
+                  - Fashion
+                category_ids:
+                  - Handbags
+                  - Pouch
+                fulfillments:
+                  - end:
+                      location:
+                        id: WH1
+                        gps: 12.9716,77.5946
+                        address:
+                          name: EoR declared warehouse
+                          building: building name
+                          locality: locality name
+                          city: Bengaluru
+                          state: Karnataka
+                          country: IND
+                          area_code: '560037'
+                export_channels:
+                  - id: CH1
+                    name: Overseas marketplace 1
+                    description: Overseas marketplace 1 (OSM1) in the UK
+                    threshold: '135.00'
+                    cost_heads:
+                      - code: consumer_tax
+                        cost_type: percentage
+                        cost_value: '20.00'
+                        price_includes_tax: 'Y'
+                      - code: marketplace_commission
+                        cost_type: percentage
+                        cost_value: '15.00'
+                      - code: freight
+                        cost_type: value
+                        cost_value: '9.50'
+                        weight_band: '0.5'
+                        volumetric_divisor: '5000'
+                      - code: ddp_handling_fee
+                        cost_type: value
+                        cost_value: '2.00'
+                      - code: customs_duty
+                        cost_type: percentage
+                        cost_value: '5.00'
+                      - code: eor_fee
+                        cost_type: percentage
+                        cost_value: '10.00'
+                        min_value: '1.00'
+                        export_category_ids:
+                          - Fashion
+                      - code: pick_pack_handover
+                        cost_type: value
+                        cost_value: '20.00'
+                      - code: export_packing_labels
+                        cost_type: value
+                        cost_value: '20.00'
+                        weight_band: '0.5'
+                  - id: CH2
+                    name: Overseas marketplace 2
+                    description: Overseas marketplace 2 (OSM2) in the UK
+                tags:
+                  - code: bap_terms
+                    list:
+                      - code: static_terms
+                        value: ''
+                      - code: static_terms_new
+                        value: https://bnp.example.com/ondc/terms/export/1.0/tc.pdf
+                      - code: effective_date
+                        value: '2026-12-15T00:00:00.000Z'
+      - summary: >-
+          Seller app to buyer app: the sellers who accepted the terms, with
+          items, INR prices per channel and every compliance document. Same
+          message_id as the /search (M1). Next, the buyer app checks it.
+        api: on_search
+        example:
+          value: *ref_4
+      - summary: >-
+          Buyer app to seller app: I1 is listed on CH1 and CH2, and I2 on CH1
+          (message_id M2). Listed items go live after the warehouse quality
+          check.
+        api: catalog_status
+        example:
+          value: *ref_5
+  - summary: >-
+      Export catalog - incremental updates (new item, seller stopped and
+      restarted)
+    details:
+      - description: >-
+          How the seller app changes its catalogue. Each change is an
+          incremental /on_search in the same transaction, and the buyer app
+          sends one /catalog_status for each. When terms, channels or rates
+          change, the buyer app sends /search again.
+        mermaid: |-
+          sequenceDiagram
+            title Export catalog - incremental updates
+            participant Buyer App (BNP)
+            participant Seller App (SNP)
+            Buyer App (BNP)->>Seller App (SNP): /search - terms and channels (GBR)
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Note over Seller App (SNP): Reads and accepts the export terms (offline)
+            Seller App (SNP)->>Buyer App (BNP): /on_search - full catalogue with all documents
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - all items listed
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Seller App (SNP)->>Buyer App (BNP): /on_search - incremental, new item I3
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - result
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Seller App (SNP)->>Buyer App (BNP): /on_search - incremental, seller P1 stopped
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - result
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Seller App (SNP)->>Buyer App (BNP): /on_search - incremental, seller P1 restarted
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - result
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+    steps:
+      - summary: >-
+          Buyer app to seller apps: the export terms and two channels of the UK,
+          CH1 and CH2 (message_id M1). Next, each seller reads and accepts the
+          terms.
+        api: search
+        example:
+          value: *ref_2
+      - summary: >-
+          Seller app to buyer app: the sellers who accepted the terms, with
+          items, INR prices per channel and every compliance document. Same
+          message_id as the /search (M1). Next, the buyer app checks it.
+        api: on_search
+        example:
+          value: *ref_4
+      - summary: >-
+          Buyer app to seller app: I1 is listed on CH1 and CH2, and I2 on CH1
+          (message_id M2). Listed items go live after the warehouse quality
+          check.
+        api: catalog_status
+        example:
+          value: *ref_5
+      - summary: >-
+          Seller app to buyer app, incremental, new message_id (M3): only the
+          new item I3.
+        api: on_search
+        example:
+          value: &ref_9
+            context:
+              domain: ONDC:EXP10
+              action: on_search
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M3
+              timestamp: '2026-12-02T09:00:00.000Z'
+              ttl: PT30S
+            message:
+              catalog:
+                bpp/providers:
+                  - id: P1
+                    items:
+                      - id: I3
+                        descriptor:
+                          code: '4:42022290'
+                          name: Cotton drawstring pouch
+                          short_desc: Small cotton pouch with drawstring
+                          images:
+                            - https://snp.example.com/images/i3.png
+                          media:
+                            - type: video
+                              mimetype: video/mp4
+                              url: https://snp.example.com/videos/i3.mp4
+                        export_category_id: Fashion
+                        category_id: Pouch
+                        seller_prices:
+                          - channel_id: CH1
+                            value: '410.00'
+                        compliance_documents:
+                          - channel_id: CH1
+                            code: material_composition
+                            media:
+                              - mimetype: application/pdf
+                                url: https://snp.example.com/docs/material-i3.pdf
+                        tags:
+                          - code: origin
+                            list:
+                              - code: country
+                                value: IND
+                          - code: attr
+                            list:
+                              - code: weight
+                                value: '0.100'
+                              - code: length
+                                value: '20.0'
+                              - code: breadth
+                                value: '15.0'
+                              - code: height
+                                value: '1.0'
+                              - code: brand
+                                value: Brand name
+                              - code: colour
+                                value: '#F5F5DC'
+                              - code: material
+                                value: cotton
+      - summary: >-
+          Seller app to buyer app, incremental, new message_id (M4): seller P1
+          is stopped; only its id and the disable time are sent.
+        api: on_search
+        example:
+          value: &ref_10
+            context:
+              domain: ONDC:EXP10
+              action: on_search
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M4
+              timestamp: '2026-12-03T10:00:30.000Z'
+              ttl: PT30S
+            message:
+              catalog:
+                bpp/providers:
+                  - id: P1
+                    time:
+                      label: disable
+                      timestamp: '2026-12-03T10:00:00.000Z'
+      - summary: >-
+          Seller app to buyer app, incremental, new message_id (M5): seller P1
+          is restarted; its id and the enable time are sent.
+        api: on_search
+        example:
+          value: &ref_11
+            context:
+              domain: ONDC:EXP10
+              action: on_search
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M5
+              timestamp: '2026-12-04T10:00:30.000Z'
+              ttl: PT30S
+            message:
+              catalog:
+                bpp/providers:
+                  - id: P1
+                    time:
+                      label: enable
+                      timestamp: '2026-12-04T10:00:00.000Z'
+  - summary: Export catalog - seller rejected
+    details:
+      - description: >-
+          The buyer app rejects a whole seller. The call has errors only, and
+          nothing is listed.
+        mermaid: |-
+          sequenceDiagram
+            title Export catalog - seller rejected
+            participant Buyer App (BNP)
+            participant Seller App (SNP)
+            Buyer App (BNP)->>Seller App (SNP): /search - terms and channels (GBR)
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Note over Seller App (SNP): Reads and accepts the export terms (offline)
+            Seller App (SNP)->>Buyer App (BNP): /on_search - full catalogue with all documents
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - seller P1 rejected (90001)
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+    steps:
+      - summary: >-
+          Buyer app to seller apps: the export terms and two channels of the UK,
+          CH1 and CH2 (message_id M1). Next, each seller reads and accepts the
+          terms.
+        api: search
+        example:
+          value: *ref_2
+      - summary: >-
+          Seller app to buyer app: the sellers who accepted the terms, with
+          items, INR prices per channel and every compliance document. Same
+          message_id as the /search (M1). Next, the buyer app checks it.
+        api: on_search
+        example:
+          value: *ref_4
+      - summary: >-
+          Buyer app to seller app: seller P1 is rejected because its fulfillment
+          rate is below the declared standard, PROVIDER-ERROR 90001 (message_id
+          M2). The call has errors only.
+        api: catalog_status
+        example:
+          value: &ref_15
+            context:
+              domain: ONDC:EXP10
+              action: catalog_status
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M2
+              timestamp: '2026-12-01T08:05:00.000Z'
+              ttl: PT30S
+            errors:
+              - type: PROVIDER-ERROR
+                code: '90001'
+                path: message.catalog.bpp/providers[?(@.id=='P1')]
+                message: Seller fulfillment rate is below the declared standard
+  - summary: Export catalog - whole catalogue rejected
+    details:
+      - description: >-
+          The buyer app rejects the whole catalogue. The call has errors only,
+          and nothing is listed.
+        mermaid: |-
+          sequenceDiagram
+            title Export catalog - whole catalogue rejected
+            participant Buyer App (BNP)
+            participant Seller App (SNP)
+            Buyer App (BNP)->>Seller App (SNP): /search - terms and channels (GBR)
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+            Note over Seller App (SNP): Reads and accepts the export terms (offline)
+            Seller App (SNP)->>Buyer App (BNP): /on_search - full catalogue with all documents
+            Buyer App (BNP)-->>Seller App (SNP): ACK
+            Buyer App (BNP)->>Seller App (SNP): /catalog_status - catalogue rejected (92003)
+            Seller App (SNP)-->>Buyer App (BNP): ACK
+    steps:
+      - summary: >-
+          Buyer app to seller apps: the export terms and two channels of the UK,
+          CH1 and CH2 (message_id M1). Next, each seller reads and accepts the
+          terms.
+        api: search
+        example:
+          value: *ref_2
+      - summary: >-
+          Seller app to buyer app: the sellers who accepted the terms, with
+          items, INR prices per channel and every compliance document. Same
+          message_id as the /search (M1). Next, the buyer app checks it.
+        api: on_search
+        example:
+          value: *ref_4
+      - summary: >-
+          Buyer app to seller app: the whole catalogue is rejected because a
+          mandatory field is missing for all providers, BPP-ERROR 92003
+          (message_id M2). The call has errors only.
+        api: catalog_status
+        example:
+          value: &ref_16
+            context:
+              domain: ONDC:EXP10
+              action: catalog_status
+              country: GBR
+              city: '*'
+              core_version: 1.2.5
+              bap_id: bnp.example.com
+              bap_uri: https://bnp.example.com/ondc
+              bpp_id: snp.example.com
+              bpp_uri: https://snp.example.com/ondc
+              transaction_id: T1
+              message_id: M2
+              timestamp: '2026-12-01T08:05:00.000Z'
+              ttl: PT30S
+            errors:
+              - type: BPP-ERROR
+                code: '92003'
+                path: message.catalog
+                message: A mandatory field is missing for all providers
+x-examples:
+  Export:
+    summary: Export - terms, channels, cost heads and catalogue
+    description: >-
+      The buyer app sends its export terms, channels and cost heads per
+      destination country in /search, and the seller apps answer with the
+      sellers, items, INR prices and compliance in /on_search
+    example_set:
+      search:
+        examples:
+          - summary: search_request_terms_channels
+            description: >-
+              UK (GBR) search with the export terms and two channels (CH1, CH2),
+              without cost heads
+            value: *ref_2
+          - summary: search_request_cost_heads_gbr
+            description: >-
+              UK (GBR) search with two channels (CH1 and CH2) and all the cost
+              heads for CH1. The UK threshold is GBP 135
+            value: *ref_6
+          - summary: search_request_cost_heads_deu
+            description: >-
+              Germany (DEU) search, sent separately (its own message_id) as one
+              /search is sent per destination country, with one IOSS (EU import
+              VAT scheme) channel (CH3) and its cost heads, including the EU
+              handling fee and its tax. The EU threshold is EUR 150
+            value:
+              context:
+                domain: ONDC:EXP10
+                action: search
+                country: DEU
+                city: '*'
+                core_version: 1.2.5
+                bap_id: bnp.example.com
+                bap_uri: https://bnp.example.com/ondc
+                transaction_id: T1
+                message_id: M16
+                timestamp: '2026-12-01T08:00:00.000Z'
+                ttl: PT30S
+              message:
+                intent:
+                  type: TERMS_AND_COSTS
+                  currency: EUR
+                  payment:
+                    buyer_app_finder_fee_type: percent
+                    buyer_app_finder_fee_amount: '3'
+                  fx_rate: '100.00'
+                  export_category_ids:
+                    - Fashion
+                  category_ids:
+                    - Handbags
+                    - Pouch
+                  fulfillments:
+                    - end:
+                        location:
+                          id: WH1
+                          gps: 12.9716,77.5946
+                          address:
+                            name: EoR declared warehouse
+                            building: building name
+                            locality: locality name
+                            city: Bengaluru
+                            state: Karnataka
+                            country: IND
+                            area_code: '560037'
+                  export_channels:
+                    - id: CH3
+                      name: Overseas marketplace 3
+                      description: >-
+                        Overseas marketplace 3 (OSM3) in Germany, IOSS
+                        marketplace
+                      threshold: '150.00'
+                      cost_heads:
+                        - code: consumer_tax
+                          cost_type: percentage
+                          cost_value: '19.00'
+                          price_includes_tax: 'Y'
+                        - code: marketplace_commission
+                          cost_type: percentage
+                          cost_value: '15.00'
+                        - code: freight
+                          cost_type: value
+                          cost_value: '11.00'
+                          weight_band: '0.5'
+                          volumetric_divisor: '5000'
+                        - code: ddp_handling_fee
+                          cost_type: value
+                          cost_value: '1.50'
+                        - code: customs_duty
+                          cost_type: value
+                          cost_value: '3.00'
+                        - code: statutory_handling_fee
+                          cost_type: value
+                          cost_value: '2.00'
+                        - code: statutory_handling_fee_tax
+                          cost_type: value
+                          cost_value: '0.38'
+                        - code: eor_fee
+                          cost_type: percentage
+                          cost_value: '10.00'
+                          min_value: '1.00'
+                          export_category_ids:
+                            - Fashion
+                        - code: pick_pack_handover
+                          cost_type: value
+                          cost_value: '20.00'
+                        - code: export_packing_labels
+                          cost_type: value
+                          cost_value: '20.00'
+                          weight_band: '0.5'
+                  tags:
+                    - code: bap_terms
+                      list:
+                        - code: static_terms
+                          value: ''
+                        - code: static_terms_new
+                          value: https://bnp.example.com/ondc/terms/export/1.0/tc.pdf
+                        - code: effective_date
+                          value: '2026-12-15T00:00:00.000Z'
+      on_search:
+        examples:
+          - summary: on_search_request_full_catalog_with_offer
+            description: >-
+              The first /on_search - the seller app, seller P1, its stock
+              location, the items I1 and I2 with INR prices per channel and
+              compliance documents, and the discount offer discp10
+            value: *ref_7
+          - summary: on_search_request_full_catalog_no_offer
+            description: >-
+              The first /on_search without offers - the seller app, seller P1,
+              its stock location and the items I1 and I2 with INR prices per
+              channel and compliance documents
+            value: *ref_8
+          - summary: on_search_request_full_catalog_all_documents
+            description: >-
+              The first /on_search with every compliance document attached,
+              including the lab test report of I2
+            value: *ref_4
+          - summary: on_search_request_incremental_new_item
+            description: >-
+              Incremental /on_search in the same transaction - the new item I3
+              of seller P1
+            value: *ref_9
+          - summary: on_search_request_incremental_seller_stopped
+            description: >-
+              Incremental /on_search in the same transaction - seller P1 is
+              stopped (label disable, no items)
+            value: *ref_10
+          - summary: on_search_request_incremental_seller_restarted
+            description: >-
+              Incremental /on_search in the same transaction - seller P1 is
+              restarted (the seller id and time, with label enable)
+            value: *ref_11
+          - summary: on_search_request_offer_discount_end_early
+            description: >-
+              Incremental /on_search - the end date of the discount offer
+              discp10 is moved earlier (the same offer id is sent again)
+            value: *ref_12
+          - summary: on_search_request_offer_discount_category
+            description: >-
+              Incremental /on_search - discount offer on a category, 10% off all
+              items in Handbags
+            value:
+              context:
+                domain: ONDC:EXP10
+                action: on_search
+                country: GBR
+                city: '*'
+                core_version: 1.2.5
+                bap_id: bnp.example.com
+                bap_uri: https://bnp.example.com/ondc
+                bpp_id: snp.example.com
+                bpp_uri: https://snp.example.com/ondc
+                transaction_id: T1
+                message_id: M13
+                timestamp: '2026-12-15T14:00:00.000Z'
+                ttl: PT30S
+              message:
+                catalog:
+                  bpp/providers:
+                    - id: P1
+                      offers:
+                        - id: bags10
+                          descriptor:
+                            code: discount
+                            images:
+                              - https://snp.example.com/images/bags10.png
+                          channel_ids:
+                            - CH1
+                          category_ids:
+                            - Handbags
+                          time:
+                            label: valid
+                            range:
+                              start: '2026-12-20T00:00:00.000Z'
+                              end: '2026-12-31T23:59:59.000Z'
+                          tags:
+                            - code: qualifier
+                              list:
+                                - code: min_value
+                                  value: '1000.00'
+                            - code: benefit
+                              list:
+                                - code: value_type
+                                  value: percent
+                                - code: value
+                                  value: '-10.00'
+                                - code: value_cap
+                                  value: '-500.00'
+                            - code: meta
+                              list:
+                                - code: additive
+                                  value: 'no'
+          - summary: on_search_request_offer_discount_cart
+            description: >-
+              Incremental /on_search - cart offer, INR 150 off for INR 3000 or
+              more (no item_ids or category_ids)
+            value:
+              context:
+                domain: ONDC:EXP10
+                action: on_search
+                country: GBR
+                city: '*'
+                core_version: 1.2.5
+                bap_id: bnp.example.com
+                bap_uri: https://bnp.example.com/ondc
+                bpp_id: snp.example.com
+                bpp_uri: https://snp.example.com/ondc
+                transaction_id: T1
+                message_id: M14
+                timestamp: '2026-12-15T15:00:00.000Z'
+                ttl: PT30S
+              message:
+                catalog:
+                  bpp/providers:
+                    - id: P1
+                      offers:
+                        - id: flat150
+                          descriptor:
+                            code: discount
+                          channel_ids:
+                            - CH1
+                          time:
+                            label: valid
+                            range:
+                              start: '2026-12-20T00:00:00.000Z'
+                              end: '2026-12-31T23:59:59.000Z'
+                          tags:
+                            - code: qualifier
+                              list:
+                                - code: min_value
+                                  value: '3000.00'
+                            - code: benefit
+                              list:
+                                - code: value_type
+                                  value: amount
+                                - code: value
+                                  value: '-150.00'
+                            - code: meta
+                              list:
+                                - code: additive
+                                  value: 'yes'
+          - summary: on_search_request_offer_buy_x_get_y
+            description: >-
+              Incremental /on_search - buyXgetY offer, buy 2 units of I1 and get
+              1 more free
+            value:
+              context:
+                domain: ONDC:EXP10
+                action: on_search
+                country: GBR
+                city: '*'
+                core_version: 1.2.5
+                bap_id: bnp.example.com
+                bap_uri: https://bnp.example.com/ondc
+                bpp_id: snp.example.com
+                bpp_uri: https://snp.example.com/ondc
+                transaction_id: T1
+                message_id: M9
+                timestamp: '2026-12-15T10:00:00.000Z'
+                ttl: PT30S
+              message:
+                catalog:
+                  bpp/providers:
+                    - id: P1
+                      offers:
+                        - id: buy2get3
+                          descriptor:
+                            code: buyXgetY
+                            images:
+                              - https://snp.example.com/images/buy2get3.png
+                          channel_ids:
+                            - CH1
+                          item_ids:
+                            - I1
+                          time:
+                            label: valid
+                            range:
+                              start: '2026-12-20T00:00:00.000Z'
+                              end: '2026-12-31T23:59:59.000Z'
+                          tags:
+                            - code: qualifier
+                              list:
+                                - code: item_count
+                                  value: '2'
+                            - code: benefit
+                              list:
+                                - code: item_count
+                                  value: '1'
+                                - code: item_id
+                                  value: I1
+                                - code: item_value
+                                  value: '0.00'
+                            - code: meta
+                              list:
+                                - code: additive
+                                  value: 'no'
+          - summary: on_search_request_offer_freebie
+            description: >-
+              Incremental /on_search - freebie offer, 1 free unit of item I3
+              when I1 purchases total INR 3000 or more
+            value:
+              context:
+                domain: ONDC:EXP10
+                action: on_search
+                country: GBR
+                city: '*'
+                core_version: 1.2.5
+                bap_id: bnp.example.com
+                bap_uri: https://bnp.example.com/ondc
+                bpp_id: snp.example.com
+                bpp_uri: https://snp.example.com/ondc
+                transaction_id: T1
+                message_id: M10
+                timestamp: '2026-12-15T11:00:00.000Z'
+                ttl: PT30S
+              message:
+                catalog:
+                  bpp/providers:
+                    - id: P1
+                      offers:
+                        - id: freebie1
+                          descriptor:
+                            code: freebie
+                            images:
+                              - https://snp.example.com/images/freebie1.png
+                          channel_ids:
+                            - CH1
+                          item_ids:
+                            - I1
+                          time:
+                            label: valid
+                            range:
+                              start: '2026-12-20T00:00:00.000Z'
+                              end: '2026-12-31T23:59:59.000Z'
+                          tags:
+                            - code: qualifier
+                              list:
+                                - code: min_value
+                                  value: '3000.00'
+                            - code: benefit
+                              list:
+                                - code: item_count
+                                  value: '1'
+                                - code: item_id
+                                  value: I3
+                            - code: meta
+                              list:
+                                - code: additive
+                                  value: 'no'
+          - summary: on_search_request_offer_slab
+            description: >-
+              Incremental /on_search - two slab offers on I2, 5% off for 3 to 5
+              units and 10% off for 6 or more units
+            value:
+              context:
+                domain: ONDC:EXP10
+                action: on_search
+                country: GBR
+                city: '*'
+                core_version: 1.2.5
+                bap_id: bnp.example.com
+                bap_uri: https://bnp.example.com/ondc
+                bpp_id: snp.example.com
+                bpp_uri: https://snp.example.com/ondc
+                transaction_id: T1
+                message_id: M11
+                timestamp: '2026-12-15T12:00:00.000Z'
+                ttl: PT30S
+              message:
+                catalog:
+                  bpp/providers:
+                    - id: P1
+                      offers:
+                        - id: slab1
+                          descriptor:
+                            code: slab
+                            images:
+                              - https://snp.example.com/images/slab1.png
+                          channel_ids:
+                            - CH1
+                          item_ids:
+                            - I2
+                          time:
+                            label: valid
+                            range:
+                              start: '2026-12-20T00:00:00.000Z'
+                              end: '2026-12-31T23:59:59.000Z'
+                          tags:
+                            - code: qualifier
+                              list:
+                                - code: item_count
+                                  value: '3'
+                                - code: item_count_upper
+                                  value: '5'
+                            - code: benefit
+                              list:
+                                - code: value_type
+                                  value: percent
+                                - code: value
+                                  value: '-5.00'
+                                - code: value_cap
+                                  value: '-200.00'
+                            - code: meta
+                              list:
+                                - code: additive
+                                  value: 'no'
+                        - id: slab2
+                          descriptor:
+                            code: slab
+                            images:
+                              - https://snp.example.com/images/slab2.png
+                          channel_ids:
+                            - CH1
+                          item_ids:
+                            - I2
+                          time:
+                            label: valid
+                            range:
+                              start: '2026-12-20T00:00:00.000Z'
+                              end: '2026-12-31T23:59:59.000Z'
+                          tags:
+                            - code: qualifier
+                              list:
+                                - code: item_count
+                                  value: '6'
+                            - code: benefit
+                              list:
+                                - code: value_type
+                                  value: percent
+                                - code: value
+                                  value: '-10.00'
+                                - code: value_cap
+                                  value: '-500.00'
+                            - code: meta
+                              list:
+                                - code: additive
+                                  value: 'no'
+          - summary: on_search_request_offer_combo
+            description: >-
+              Incremental /on_search - combo offer, 15% off item I1 when it is
+              bought with item I2
+            value:
+              context:
+                domain: ONDC:EXP10
+                action: on_search
+                country: GBR
+                city: '*'
+                core_version: 1.2.5
+                bap_id: bnp.example.com
+                bap_uri: https://bnp.example.com/ondc
+                bpp_id: snp.example.com
+                bpp_uri: https://snp.example.com/ondc
+                transaction_id: T1
+                message_id: M12
+                timestamp: '2026-12-15T13:00:00.000Z'
+                ttl: PT30S
+              message:
+                catalog:
+                  bpp/providers:
+                    - id: P1
+                      offers:
+                        - id: combo1
+                          descriptor:
+                            code: combo
+                            images:
+                              - https://snp.example.com/images/combo1.png
+                          channel_ids:
+                            - CH1
+                          item_ids:
+                            - I1
+                          time:
+                            label: valid
+                            range:
+                              start: '2026-12-20T00:00:00.000Z'
+                              end: '2026-12-31T23:59:59.000Z'
+                          tags:
+                            - code: qualifier
+                              list:
+                                - code: item_id
+                                  value: I2
+                            - code: benefit
+                              list:
+                                - code: value_type
+                                  value: percent
+                                - code: value
+                                  value: '-15.00'
+                                - code: value_cap
+                                  value: '-300.00'
+                            - code: meta
+                              list:
+                                - code: additive
+                                  value: 'no'
+          - summary: on_search_request_incremental_corrected_item
+            description: >-
+              Incremental /on_search after a rejection - the seller sends the
+              corrected item I2 with the lab test report that was missing
+            value: *ref_13
+      catalog_status:
+        examples:
+          - summary: catalog_status_request_all_listed
+            description: >-
+              I1 is listed on CH1 and CH2 and I2 on CH1. Nothing is rejected, so
+              the call has no errors
+            value: *ref_5
+          - summary: catalog_status_request_partly_rejected
+            description: >-
+              I1 is listed on CH1 and CH2, and I2 is rejected on CH1 because its
+              lab test report is missing. The call has both message (listings
+              and links) and errors
+            value: *ref_3
+          - summary: catalog_status_request_item_rejected_one_channel
+            description: >-
+              I1 is listed on CH1 and rejected on CH2, because its material
+              composition document for CH2 does not match the item (91040). I2
+              is rejected on CH1 because its lab test report is missing (91032).
+              The only item link is for I1 on CH1. This is another possible
+              result for the same /on_search as partly_rejected, so it has the
+              same message_id (M2)
+            value:
+              context:
+                domain: ONDC:EXP10
+                action: catalog_status
+                country: GBR
+                city: '*'
+                core_version: 1.2.5
+                bap_id: bnp.example.com
+                bap_uri: https://bnp.example.com/ondc
+                bpp_id: snp.example.com
+                bpp_uri: https://snp.example.com/ondc
+                transaction_id: T1
+                message_id: M2
+                timestamp: '2026-12-01T08:05:00.000Z'
+                ttl: PT30S
+              errors:
+                - type: ITEM-ERROR
+                  code: '91040'
+                  path: >-
+                    message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].compliance_documents[?(@.code=='material_composition'
+                    && @.channel_id=='CH2')]
+                  message: >-
+                    Material composition document for CH2 does not match the
+                    item
+                - type: ITEM-ERROR
+                  code: '91032'
+                  path: >-
+                    message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I2')].compliance_documents[?(@.code=='lab_test_certificate'
+                    && @.channel_id=='CH1')]
+                  message: Lab test report is missing
+              message:
+                catalog_status:
+                  state:
+                    descriptor:
+                      code: PROCESSED
+                  listings:
+                    - path: >-
+                        message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')]
+                refs:
+                  - id: P1
+                    code: PROVIDER-LINK
+                    path: message.catalog.bpp/providers[?(@.id=='P1')]
+                    uri: https://bnp.example.com/sellers/P1
+                  - id: I1
+                    code: ITEM-LINK
+                    path: >-
+                      message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')]
+                    uri: https://bnp.example.com/CH1/items/P1/I1
+          - summary: catalog_status_request_corrected_item_listed
+            description: >-
+              After the corrected /on_search, I2 is listed on CH1. I1 was
+              already listed. It has its own message_id, as every
+              /catalog_status does
+            value: *ref_14
+          - summary: catalog_status_request_seller_rejected
+            description: >-
+              The whole seller P1 is rejected, PROVIDER-ERROR. P1 is the only
+              seller of the first /on_search, so nothing is listed and the call
+              has errors only. This is another possible result for that
+              /on_search, so it has the same message_id (M2) as partly_rejected.
+              The code and message are those of the Rejections table in the
+              catalog status document
+            value: *ref_15
+          - summary: catalog_status_request_catalog_rejected
+            description: >-
+              The whole catalogue is rejected, BPP-ERROR. The call has errors
+              only, as nothing is listed. This is another possible result for
+              the first /on_search, so it has the same message_id (M2) as
+              partly_rejected. The path, code and message are those of the
+              Rejections table in the catalog status document
+            value: *ref_16
+x-attributes:
+  Export:
+    attribute_set:
+      search:
+        context:
+          domain:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: ONDC:EXP10
+            description: Domain of the transaction, ONDC:EXP10.
+          action:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: search
+            description: Name of the API being called.
+          country:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: GBR
+            description: >-
+              Destination country of the channels, ISO 3166-1 alpha-3 code. One
+              /search is sent per country, and every channel and cost head is
+              for this country. Sent in all export messages.
+          city:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: '*'
+            description: >-
+              City code. Always "*" (all cities), because channels are defined
+              per country.
+          core_version:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: 1.2.5
+            description: Version of the ONDC core specification.
+          bap_id:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: bnp.example.com
+            description: Subscriber id of the buyer app (BNP).
+          bap_uri:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: https://bnp.example.com/ondc
+            description: >-
+              Subscriber URL of the buyer app (BNP), where the seller app sends
+              callbacks.
+          transaction_id:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: T1
+            description: >-
+              Id of the transaction (T1 onboarding, T2 stock movement, T3
+              consumer order).
+          message_id:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: M1
+            description: Unique id of the request.
+          timestamp:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: '2026-12-01T08:00:00.000Z'
+            description: Time the message was sent, RFC3339.
+          ttl:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: PT30S
+            description: >-
+              How long after timestamp the message is valid, as an ISO 8601
+              duration.
+        message:
+          intent:
+            type:
+              required: MANDATORY
+              type: string
+              owner: BAP
+              usage: TERMS_AND_COSTS
+              description: >-
+                What the buyer app is asking for. Only value: TERMS_AND_COSTS.
+                Sent in every /search.
+            export_category_ids:
+              required: OPTIONAL
+              type: array
+              owner: BAP
+              usage: Fashion
+              description: >-
+                The top-level category the buyer app wants (one value). Not sent
+                = all categories.
+            category_ids:
+              required: OPTIONAL
+              type: array
+              owner: BAP
+              usage: Handbags | Pouch
+              description: >-
+                Sub-categories of the items, each inside one of the categories
+                in export_category_ids. Not sent = all sub-categories of the
+                categories asked for.
+            currency:
+              required: MANDATORY
+              type: string
+              owner: BAP
+              usage: GBP
+              description: >-
+                Currency the consumer pays in. All channels in this /search use
+                it; warehouse costs are in INR.
+            fx_rate:
+              required: MANDATORY
+              type: string
+              owner: BAP
+              usage: '110.00'
+              description: >-
+                INR value of 1 unit of currency. Only a guide - the rate at
+                payment time is used. INR amounts of offers are converted at the
+                rate in the latest /search before the order.
+            fulfillments:
+              end:
+                location:
+                  id:
+                    required: MANDATORY
+                    type: string
+                    owner: BAP
+                    usage: WH1
+                    description: >-
+                      Id of the warehouse of the exporter of record (EoR). /init
+                      then sends this id only.
+                  gps:
+                    required: MANDATORY
+                    type: string
+                    owner: BAP
+                    usage: 12.9716,77.5946
+                    description: Latitude and longitude of the EoR warehouse as "lat,long".
+                  address:
+                    name:
+                      required: OPTIONAL
+                      type: string
+                      owner: BAP
+                      usage: EoR declared warehouse
+                      description: Name of the place.
+                    building:
+                      required: OPTIONAL
+                      type: string
+                      owner: BAP
+                      usage: building name
+                      description: Building name or number.
+                    locality:
+                      required: OPTIONAL
+                      type: string
+                      owner: BAP
+                      usage: locality name
+                      description: Locality or area name.
+                    city:
+                      required: OPTIONAL
+                      type: string
+                      owner: BAP
+                      usage: Bengaluru
+                      description: City name.
+                    state:
+                      required: OPTIONAL
+                      type: string
+                      owner: BAP
+                      usage: Karnataka
+                      description: State name.
+                    country:
+                      required: OPTIONAL
+                      type: string
+                      owner: BAP
+                      usage: IND
+                      description: Country, ISO 3166-1 alpha-3 code.
+                    area_code:
+                      required: OPTIONAL
+                      type: string
+                      owner: BAP
+                      usage: '560037'
+                      description: Postal code.
+                    _description:
+                      required: MANDATORY
+                      type: object
+                      owner: BAP
+                      usage: '--'
+                      description: Address of the EoR warehouse.
+                  _description:
+                    required: MANDATORY
+                    type: object
+                    owner: BAP
+                    usage: '--'
+                    description: EoR warehouse for the stock.
+                _description:
+                  required: MANDATORY
+                  type: object
+                  owner: BAP
+                  usage: '--'
+                  description: Where the stock ends up - the EoR warehouse.
+              _description:
+                required: MANDATORY
+                type: array
+                owner: BAP
+                usage: '--'
+                description: Holds the EoR warehouse.
+            payment:
+              buyer_app_finder_fee_type:
+                required: MANDATORY
+                type: string
+                owner: BAP
+                usage: percent | amount
+                description: 'Type of buyer app finder fee: percent or amount.'
+              buyer_app_finder_fee_amount:
+                required: MANDATORY
+                type: string
+                owner: BAP
+                usage: '3'
+                description: >-
+                  Buyer app finder fee, a percentage or an amount as per the
+                  type.
+              _description:
+                required: MANDATORY
+                type: object
+                owner: BAP
+                usage: '--'
+                description: Buyer app finder fee.
+            export_channels:
+              id:
+                required: MANDATORY
+                type: string
+                owner: BAP
+                usage: CH1
+                description: Channel id, unique for the buyer app.
+              name:
+                required: MANDATORY
+                type: string
+                owner: BAP
+                usage: Overseas marketplace 1
+                description: Channel name.
+              description:
+                required: OPTIONAL
+                type: string
+                owner: BAP
+                usage: Overseas marketplace 1 (OSM1) in the UK
+                description: Short description of the channel.
+              threshold:
+                required: OPTIONAL
+                type: string
+                owner: BAP
+                usage: '135.00'
+                description: >-
+                  Import value limit of the destination country, in the channel
+                  currency. Not sent if there is no limit.
+              cost_heads:
+                code:
+                  required: MANDATORY
+                  type: string
+                  owner: BAP
+                  usage: >-
+                    consumer_tax | marketplace_commission | freight |
+                    ddp_handling_fee | customs_duty | statutory_handling_fee |
+                    statutory_handling_fee_tax | import_tax | eor_fee |
+                    pick_pack_handover | export_packing_labels
+                  description: >-
+                    Name of the cost. Mandatory when cost_heads is sent. See the
+                    enum for when each applies.
+                cost_type:
+                  required: OPTIONAL
+                  type: string
+                  owner: BAP
+                  usage: percentage | value
+                  description: >-
+                    percentage (a % of an amount) or value (a fixed amount).
+                    Mandatory together with cost_value.
+                cost_value:
+                  required: OPTIONAL
+                  type: string
+                  owner: BAP
+                  usage: 20.00 | 9.50
+                  description: >-
+                    The rate or the fixed amount. 20.00 means 20% when cost_type
+                    is percentage; 9.50 is a fixed charge when cost_type is
+                    value. In the channel currency, except pick_pack_handover
+                    and export_packing_labels, which are in INR. Mandatory
+                    together with cost_type.
+                export_category_ids:
+                  required: OPTIONAL
+                  type: array
+                  owner: BAP
+                  usage: Fashion
+                  description: >-
+                    Categories this cost applies to, from the ONDC category
+                    list. Not sent = applies to all categories.
+                price_includes_tax:
+                  required: OPTIONAL
+                  type: string
+                  owner: BAP
+                  usage: Y | N
+                  description: >-
+                    consumer_tax only. Y: the consumer price already includes
+                    the tax. N: the tax is added on top. Mandatory when code is
+                    consumer_tax.
+                weight_band:
+                  required: OPTIONAL
+                  type: string
+                  owner: BAP
+                  usage: '0.5'
+                  description: >-
+                    freight and export_packing_labels only. Parcel weight band
+                    in kg that this amount covers; 0.5 means a parcel up to 0.5
+                    kg. Mandatory when code is freight or export_packing_labels.
+                    The amount is by weight band.
+                volumetric_divisor:
+                  required: OPTIONAL
+                  type: string
+                  owner: BAP
+                  usage: '5000'
+                  description: >-
+                    freight only. Number used to turn parcel size into weight:
+                    length x breadth x height in cm divided by this number. The
+                    higher of actual and size weight is used for the band.
+                min_value:
+                  required: OPTIONAL
+                  type: string
+                  owner: BAP
+                  usage: '1.00'
+                  description: >-
+                    eor_fee only. Minimum fee per order, in the channel
+                    currency. Applies when the percentage amount is lower.
+                _description:
+                  required: OPTIONAL
+                  type: array
+                  owner: BAP
+                  usage: '--'
+                  description: >-
+                    Costs for the channel, for example consumer tax, commission
+                    and freight. Optional. Sent so that the seller can see every
+                    cost before it sells, as DGFT (Directorate General of
+                    Foreign Trade) requires. One object per rate - for example
+                    one freight and one export_packing_labels object per weight
+                    band, and one per category group where the rate differs.
+                    They are applied in the order set out in the cost heads
+                    document (Order of application).
+              _description:
+                required: MANDATORY
+                type: array
+                owner: BAP
+                usage: '--'
+                description: >-
+                  One object per overseas marketplace in the destination
+                  country.
+            tags:
+              bap_terms:
+                required: MANDATORY
+                type: array
+                owner: BAP
+                usage: '--'
+                description: >-
+                  Export terms of the buyer app. Only sellers who accepted the
+                  export terms are sent in /on_search.
+                list:
+                  static_terms:
+                    required: MANDATORY
+                    type: string
+                    owner: BAP
+                    usage: https://bnp.example.com/ondc/terms/export/1.0/tc.pdf
+                    description: >-
+                      Link to the export terms the seller accepted earlier.
+                      Empty ("") when terms are sent for the first time.
+                      Mandatory when bap_terms is sent.
+                  static_terms_new:
+                    required: OPTIONAL
+                    type: string
+                    owner: BAP
+                    usage: https://bnp.example.com/ondc/terms/export/1.0/tc.pdf
+                    description: >-
+                      Link to the new export terms. The version number is part
+                      of the link, so each new version has a new link. Mandatory
+                      when there are new terms.
+                  effective_date:
+                    required: OPTIONAL
+                    type: string
+                    owner: BAP
+                    usage: '2026-12-15T00:00:00.000Z'
+                    description: >-
+                      Date and time from which the terms in static_terms_new
+                      apply. Mandatory with static_terms_new.
+      on_search:
+        context:
+          domain:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: ONDC:EXP10
+            description: Domain of the transaction, ONDC:EXP10.
+          action:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: on_search
+            description: Name of the API being called.
+          country:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: GBR
+            description: >-
+              Destination country of the channels, ISO 3166-1 alpha-3 code. One
+              /search is sent per country, and every channel and cost head is
+              for this country. Sent in all export messages.
+          city:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: '*'
+            description: >-
+              City code. Always "*" (all cities), because channels are defined
+              per country.
+          core_version:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: 1.2.5
+            description: Version of the ONDC core specification.
+          bap_id:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: bnp.example.com
+            description: Subscriber id of the buyer app (BNP).
+          bap_uri:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: https://bnp.example.com/ondc
+            description: >-
+              Subscriber URL of the buyer app (BNP), where the seller app sends
+              callbacks.
+          bpp_id:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: snp.example.com
+            description: Subscriber id of the seller app (SNP). Mandatory in a callback.
+          bpp_uri:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: https://snp.example.com/ondc
+            description: Subscriber URL of the seller app (SNP). Mandatory in a callback.
+          transaction_id:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: T1
+            description: >-
+              Id of the transaction (T1 onboarding, T2 stock movement, T3
+              consumer order).
+          message_id:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: M1
+            description: >-
+              Id of the message. A solicited callback uses the message_id of its
+              request; an incremental /on_search has its own.
+          timestamp:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: '2026-12-01T08:00:30.000Z'
+            description: Time the message was sent, RFC3339.
+          ttl:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: PT30S
+            description: >-
+              How long after timestamp the message is valid, as an ISO 8601
+              duration.
+        message:
+          catalog:
+            bpp/descriptor:
+              name:
+                required: MANDATORY
+                type: string
+                owner: BPP
+                usage: Seller NP
+                description: Name of the seller app. Mandatory in the first /on_search.
+              short_desc:
+                required: OPTIONAL
+                type: string
+                owner: BPP
+                usage: Export seller network participant
+                description: Short description of the seller app.
+              tags:
+                bpp_terms:
+                  required: MANDATORY
+                  type: array
+                  owner: BPP
+                  usage: '--'
+                  description: Terms of the seller app. Mandatory in the first /on_search.
+                  list:
+                    mandatory_arbitration:
+                      required: MANDATORY
+                      type: string
+                      owner: BPP
+                      usage: true | false
+                      description: Whether disputes go to arbitration first, true or false.
+                    court_jurisdiction:
+                      required: MANDATORY
+                      type: string
+                      owner: BPP
+                      usage: Bengaluru
+                      description: >-
+                        City whose courts handle disputes. /on_confirm repeats
+                        it.
+              _description:
+                required: MANDATORY
+                type: object
+                owner: BPP
+                usage: '--'
+                description: >-
+                  The seller app. Mandatory in the first /on_search; an
+                  incremental /on_search can leave it out.
+            bpp/providers:
+              id:
+                required: MANDATORY
+                type: string
+                owner: BPP
+                usage: P1
+                description: Seller id, unique in the seller app.
+              descriptor:
+                name:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: Seller 1
+                  description: Name of the seller.
+                short_desc:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: Maker of cotton and jute bags
+                  description: Short description of the seller.
+                symbol:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: '--'
+                  description: URL of the logo of the seller.
+                _description:
+                  required: MANDATORY
+                  type: object
+                  owner: BPP
+                  usage: '--'
+                  description: The seller. Mandatory in the first /on_search of a seller.
+              creds:
+                id:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: GSTIN-29ABCDE1234F1Z5
+                  description: The identifier value, for example GSTIN-29ABCDE1234F1Z5.
+                descriptor:
+                  code:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: Identifier
+                    description: Kind of credential, for example Identifier.
+                  short_desc:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: GSTIN
+                    description: Name of the identifier.
+                  _description:
+                    required: OPTIONAL
+                    type: object
+                    owner: BPP
+                    usage: '--'
+                    description: What the identifier is.
+                _description:
+                  required: MANDATORY
+                  type: array
+                  owner: BPP
+                  usage: '--'
+                  description: >-
+                    Seller legal identifiers, for example GSTIN. Mandatory in
+                    the first /on_search of a seller.
+              locations:
+                id:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: L1
+                  description: Location id, unique for the seller.
+                gps:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: 26.9124,75.7873
+                  description: Latitude and longitude as "lat,long".
+                address:
+                  name:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: Seller 1 warehouse
+                    description: Name of the place.
+                  building:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: building name
+                    description: Building name or number.
+                  locality:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: locality name
+                    description: Locality or area name.
+                  city:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: Jaipur
+                    description: City name.
+                  state:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: Rajasthan
+                    description: State name.
+                  country:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: IND
+                    description: Country, ISO 3166-1 alpha-3 code.
+                  area_code:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: '302001'
+                    description: Postal code.
+                  _description:
+                    required: MANDATORY
+                    type: object
+                    owner: BPP
+                    usage: '--'
+                    description: Address of the seller location.
+                _description:
+                  required: MANDATORY
+                  type: array
+                  owner: BPP
+                  usage: '--'
+                  description: >-
+                    Where the seller ships stock from. Mandatory in the first
+                    /on_search of a seller.
+              items:
+                id:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: I1
+                  description: Item id, unique for the seller.
+                descriptor:
+                  code:
+                    required: MANDATORY
+                    type: string
+                    owner: BPP
+                    usage: '4:42029200'
+                    description: >-
+                      8-digit ITC-HS code in the type:code format, for example
+                      4:42029200.
+                  name:
+                    required: MANDATORY
+                    type: string
+                    owner: BPP
+                    usage: Cotton canvas tote bag
+                    description: Item name.
+                  short_desc:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: Cotton canvas tote bag with long handles
+                    description: Short description of the item.
+                  symbol:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: '--'
+                    description: URL of the icon of the item.
+                  images:
+                    required: MANDATORY
+                    type: array
+                    owner: BPP
+                    usage: https://snp.example.com/images/i1.png
+                    description: Image URLs of the item.
+                  media:
+                    type:
+                      required: MANDATORY
+                      type: string
+                      owner: BPP
+                      usage: image | image_360 | video | model_3d
+                      description: Kind of content. Mandatory when media is sent.
+                    mimetype:
+                      required: MANDATORY
+                      type: string
+                      owner: BPP
+                      usage: image/jpeg | video/mp4 | model/gltf-binary
+                      description: File format. Mandatory when media is sent.
+                    url:
+                      required: MANDATORY
+                      type: string
+                      owner: BPP
+                      usage: https://snp.example.com/videos/i1.mp4
+                      description: Link to the file. Mandatory when media is sent.
+                    signature:
+                      required: OPTIONAL
+                      type: string
+                      owner: BPP
+                      usage: '--'
+                      description: >-
+                        The digital signature of the file signed by the sender,
+                        as in Beckn core.
+                    dsa:
+                      required: OPTIONAL
+                      type: string
+                      owner: BPP
+                      usage: '--'
+                      description: >-
+                        The signing algorithm used by the sender, as in Beckn
+                        core.
+                    _description:
+                      required: OPTIONAL
+                      type: array
+                      owner: BPP
+                      usage: '--'
+                      description: >-
+                        Rich content of the item - images, 360 images, videos
+                        and 3D models. The main images stay in images.
+                  _description:
+                    required: MANDATORY
+                    type: object
+                    owner: BPP
+                    usage: '--'
+                    description: Descriptor of the item.
+                export_category_id:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: Fashion
+                  description: >-
+                    Main category of the item, for example Fashion. If
+                    intent.export_category_ids is sent, it is one of those
+                    values.
+                category_id:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: Handbags
+                  description: >-
+                    Sub-category of the item, inside one of the top-level
+                    categories, from the category list.
+                seller_prices:
+                  channel_id:
+                    required: MANDATORY
+                    type: string
+                    owner: BPP
+                    usage: CH1
+                    description: >-
+                      Channel id from export_channels.id in the /search this
+                      /on_search answers.
+                  value:
+                    required: MANDATORY
+                    type: string
+                    owner: BPP
+                    usage: '1225.00'
+                    description: >-
+                      INR the seller wants per unit on this channel, before
+                      export costs. It is not the selling price.
+                  _description:
+                    required: MANDATORY
+                    type: array
+                    owner: BPP
+                    usage: '--'
+                    description: >-
+                      Price the seller wants per unit on each channel, in INR,
+                      before export costs. The item can be selected only on
+                      these channels.
+                compliance_documents:
+                  channel_id:
+                    required: MANDATORY
+                    type: string
+                    owner: BPP
+                    usage: CH1
+                    description: >-
+                      Channel id from export_channels.id in the /search this
+                      /on_search answers, for example CH1. Mandatory when
+                      compliance_documents is sent.
+                  code:
+                    required: MANDATORY
+                    type: string
+                    owner: BPP
+                    usage: material_composition
+                    description: >-
+                      Code of the document, from the published compliance
+                      requirements. Mandatory when compliance_documents is sent.
+                  media:
+                    mimetype:
+                      required: MANDATORY
+                      type: string
+                      owner: BPP
+                      usage: application/pdf
+                      description: File format.
+                    url:
+                      required: MANDATORY
+                      type: string
+                      owner: BPP
+                      usage: https://snp.example.com/docs/material-i1.pdf
+                      description: Link to the file.
+                    signature:
+                      required: OPTIONAL
+                      type: string
+                      owner: BPP
+                      usage: '--'
+                      description: >-
+                        The digital signature of the file signed by the sender,
+                        as in Beckn core.
+                    dsa:
+                      required: OPTIONAL
+                      type: string
+                      owner: BPP
+                      usage: '--'
+                      description: >-
+                        The signing algorithm used by the sender, as in Beckn
+                        core.
+                    _description:
+                      required: OPTIONAL
+                      type: array
+                      owner: BPP
+                      usage: '--'
+                      description: >-
+                        Document file. Mandatory when the document is ready;
+                        send expected_by instead when it is not.
+                  value:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: Jute with cotton lining
+                    description: Text value, for example the material composition.
+                  issuer:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: Lab name
+                    description: Who issued the document.
+                  valid_to:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: '2027-12-31T00:00:00.000Z'
+                    description: Date until which the document is valid.
+                  expected_by:
+                    required: OPTIONAL
+                    type: string
+                    owner: BPP
+                    usage: '2026-12-07T00:00:00.000Z'
+                    description: >-
+                      Date the seller expects to send the document. Mandatory
+                      when the document is not ready; sent instead of media.
+                  _description:
+                    required: OPTIONAL
+                    type: array
+                    owner: BPP
+                    usage: '--'
+                    description: >-
+                      Compliance documents of the item, one entry per channel
+                      and document code. Mandatory when a published compliance
+                      requirement applies to the item and channel. There is no
+                      separate compliance request.
+                tags:
+                  origin:
+                    required: MANDATORY
+                    type: array
+                    owner: BPP
+                    usage: '--'
+                    description: Origin of the item.
+                    list:
+                      country:
+                        required: MANDATORY
+                        type: string
+                        owner: BPP
+                        usage: IND
+                        description: >-
+                          Country of origin of the item, ISO 3166-1 alpha-3
+                          code.
+                  attr:
+                    required: MANDATORY
+                    type: array
+                    owner: BPP
+                    usage: '--'
+                    description: >-
+                      Product details: packed weight and size, and the
+                      attributes of the category.
+                    list:
+                      weight:
+                        required: MANDATORY
+                        type: string
+                        owner: BPP
+                        usage: '0.450'
+                        description: Packed weight in kg.
+                      length:
+                        required: MANDATORY
+                        type: string
+                        owner: BPP
+                        usage: '40.0'
+                        description: Packed length in cm.
+                      breadth:
+                        required: MANDATORY
+                        type: string
+                        owner: BPP
+                        usage: '35.0'
+                        description: Packed breadth in cm.
+                      height:
+                        required: MANDATORY
+                        type: string
+                        owner: BPP
+                        usage: '1.5'
+                        description: Packed height in cm. Must be more than 0.
+                      brand:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: Brand name
+                        description: >-
+                          Brand. Attribute code; mandatory or optional as per
+                          the category.
+                      colour:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: '#F5F5DC'
+                        description: >-
+                          Colour as a hex code. Attribute code; mandatory or
+                          optional as per the category.
+                      material:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: cotton
+                        description: >-
+                          Material. Attribute code; mandatory or optional as per
+                          the category.
+                      pattern:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: solid/plain
+                        description: >-
+                          Pattern. Attribute code; mandatory or optional as per
+                          the category.
+                _description:
+                  required: MANDATORY
+                  type: array
+                  owner: BPP
+                  usage: '--'
+                  description: >-
+                    Products of the seller. Mandatory in the first /on_search of
+                    a seller; an incremental /on_search sends only new or
+                    changed items. Not sent when the seller is stopped
+                    (time.label disable).
+              offers:
+                id:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: discp10
+                  description: >-
+                    Offer id, unique for the seller. To end an offer early, send
+                    the same id again with an earlier end time. Mandatory when
+                    offers is sent.
+                descriptor:
+                  code:
+                    required: MANDATORY
+                    type: string
+                    owner: BPP
+                    usage: discount | buyXgetY | freebie | slab | combo
+                    description: Offer type.
+                  images:
+                    required: OPTIONAL
+                    type: array
+                    owner: BPP
+                    usage: https://snp.example.com/images/discp10.png
+                    description: Banner image URLs of the offer.
+                  _description:
+                    required: MANDATORY
+                    type: object
+                    owner: BPP
+                    usage: '--'
+                    description: >-
+                      Type and banner of the offer. Mandatory when offers is
+                      sent.
+                channel_ids:
+                  required: MANDATORY
+                  type: array
+                  owner: BPP
+                  usage: CH1
+                  description: Channels where the offer is valid.
+                category_ids:
+                  required: OPTIONAL
+                  type: array
+                  owner: BPP
+                  usage: Handbags
+                  description: >-
+                    Sub-categories the offer applies to. Values from the
+                    category_id of the items.
+                item_ids:
+                  required: OPTIONAL
+                  type: array
+                  owner: BPP
+                  usage: I1
+                  description: >-
+                    Ids of the items the offer applies to. If neither item_ids
+                    nor category_ids is sent, the offer applies to all items of
+                    the seller in the cart on these channels.
+                time:
+                  label:
+                    required: MANDATORY
+                    type: string
+                    owner: BPP
+                    usage: valid
+                    description: Always valid.
+                  range:
+                    start:
+                      required: MANDATORY
+                      type: string
+                      owner: BPP
+                      usage: '2026-12-20T00:00:00.000Z'
+                      description: Start date and time of the offer.
+                    end:
+                      required: MANDATORY
+                      type: string
+                      owner: BPP
+                      usage: '2026-12-31T23:59:59.000Z'
+                      description: End date and time of the offer.
+                    _description:
+                      required: MANDATORY
+                      type: object
+                      owner: BPP
+                      usage: '--'
+                      description: Start and end of the offer.
+                  _description:
+                    required: MANDATORY
+                    type: object
+                    owner: BPP
+                    usage: '--'
+                    description: >-
+                      Validity of the offer. The consumer order must be placed
+                      between range.start and range.end. Mandatory when offers
+                      is sent.
+                tags:
+                  qualifier:
+                    required: OPTIONAL
+                    type: array
+                    owner: BPP
+                    usage: '--'
+                    description: >-
+                      Condition of the offer, as per offer type. Mandatory for
+                      buyXgetY, slab and combo, and for a discount or freebie
+                      with a minimum value - see the offers document.
+                    list:
+                      min_value:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: '1000.00'
+                        description: >-
+                          Minimum value of the matching items, in INR, as the
+                          consumer price shown on the channel without shipping.
+                      item_count:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: '2'
+                        description: >-
+                          Number of units needed (buyXgetY, slab). For slab it
+                          is the lower limit of the slab.
+                      item_count_upper:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: '5'
+                        description: >-
+                          Upper limit of the slab, in units. Not sent if there
+                          is no upper limit.
+                      item_id:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: I2
+                        description: >-
+                          Combo only. The other item that must be bought
+                          together. Send one entry for each other item.
+                  benefit:
+                    required: MANDATORY
+                    type: array
+                    owner: BPP
+                    usage: '--'
+                    description: >-
+                      What the buyer gets, as per offer type. Mandatory when
+                      offers is sent.
+                    list:
+                      value_type:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: percent | amount
+                        description: >-
+                          percent or amount. Mandatory for discount, slab and
+                          combo.
+                      value:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: '-10.00'
+                        description: >-
+                          The discount, as a negative number. A percentage when
+                          value_type is percent, INR when it is amount.
+                          Mandatory for discount, slab and combo.
+                      value_cap:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: '-500.00'
+                        description: >-
+                          The maximum discount, in INR, as a negative number.
+                          Mandatory for slab and combo; optional for discount.
+                      item_id:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: I1
+                        description: >-
+                          The extra item the buyer gets. Mandatory for freebie;
+                          optional for buyXgetY (the same item if not sent).
+                      item_count:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: '1'
+                        description: >-
+                          Number of extra units the buyer gets. Mandatory for
+                          buyXgetY and freebie.
+                      item_value:
+                        required: OPTIONAL
+                        type: string
+                        owner: BPP
+                        usage: '0.00'
+                        description: >-
+                          Price of the extra item, in INR. 0.00 means free.
+                          Mandatory for buyXgetY.
+                  meta:
+                    required: MANDATORY
+                    type: array
+                    owner: BPP
+                    usage: '--'
+                    description: Settings of the offer. Mandatory when offers is sent.
+                    list:
+                      additive:
+                        required: MANDATORY
+                        type: string
+                        owner: BPP
+                        usage: yes | no
+                        description: >-
+                          yes if the offer can be used together with other
+                          offers on the same order, no if it must be used alone.
+                _description:
+                  required: OPTIONAL
+                  type: array
+                  owner: BPP
+                  usage: '--'
+                  description: >-
+                    Offers of the seller on the channels. To add or change
+                    offers, send the seller id and its offers in an incremental
+                    /on_search. The qualifier and benefit codes sent depend on
+                    the offer type (see the offers document).
+              time:
+                label:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: disable | enable
+                  description: >-
+                    disable (stopped) or enable (restarted). Mandatory when time
+                    is sent.
+                timestamp:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: '2026-12-03T10:00:00.000Z'
+                  description: Time of the change. Mandatory when time is sent.
+                _description:
+                  required: OPTIONAL
+                  type: object
+                  owner: BPP
+                  usage: '--'
+                  description: >-
+                    Sent when the seller is stopped or restarted. No items are
+                    sent with disable.
+              _description:
+                required: MANDATORY
+                type: array
+                owner: BPP
+                usage: '--'
+                description: >-
+                  Sellers who accepted the export terms. Only these sellers are
+                  sent.
+      catalog_status:
+        context:
+          domain:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: ONDC:EXP10
+            description: Domain of the transaction, ONDC:EXP10.
+          action:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: catalog_status
+            description: Name of the API being called.
+          country:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: GBR
+            description: >-
+              Destination country of the channels, ISO 3166-1 alpha-3 code. One
+              /search is sent per country, and every channel and cost head is
+              for this country. Sent in all export messages.
+          city:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: '*'
+            description: >-
+              City code. Always "*" (all cities), because channels are defined
+              per country.
+          core_version:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: 1.2.5
+            description: Version of the ONDC core specification.
+          bap_id:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: bnp.example.com
+            description: Subscriber id of the buyer app (BNP).
+          bap_uri:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: https://bnp.example.com/ondc
+            description: >-
+              Subscriber URL of the buyer app (BNP), where the seller app sends
+              callbacks.
+          bpp_id:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: snp.example.com
+            description: Subscriber id of the seller app (SNP) the call is for.
+          bpp_uri:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: https://snp.example.com/ondc
+            description: Subscriber URL of the seller app (SNP) the call is sent to.
+          transaction_id:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: T1
+            description: Same as the /on_search being answered.
+          message_id:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: M2
+            description: >-
+              A new id. /catalog_status is not the callback of the /on_search,
+              so it does not reuse its message_id.
+          timestamp:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: '2026-12-01T08:05:00.000Z'
+            description: Time the message was sent, RFC3339.
+          ttl:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: PT30S
+            description: >-
+              How long after timestamp the message is valid, as an ISO 8601
+              duration.
+        errors:
+          type:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: ITEM-ERROR | PROVIDER-ERROR | BPP-ERROR
+            description: >-
+              Level of the rejection: an item, a seller or the whole catalog.
+              Mandatory when errors is sent.
+          code:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: '91032'
+            description: >-
+              Catalogue rejection code, for example 91032 (a compliance document
+              is missing). Mandatory when errors is sent.
+          path:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I2')]
+            description: >-
+              JSON path to what was rejected - the catalog, a seller, or an item
+              and its channel - using ids and codes, not positions. If a
+              required document is missing, it points to the
+              compliance_documents of the item. Mandatory when errors is sent.
+          message:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: Lab test report is missing
+            description: Reason for the rejection. Mandatory when errors is sent.
+          _description:
+            required: OPTIONAL
+            type: array
+            owner: BAP
+            usage: '--'
+            description: >-
+              Sent when an item (ITEM-ERROR), a whole seller (PROVIDER-ERROR) or
+              the whole catalog (BPP-ERROR) is rejected. It can be in the same
+              call as message, which then has the listed items. Mandatory when
+              something is rejected.
+        message:
+          catalog_status:
+            state:
+              descriptor:
+                code:
+                  required: MANDATORY
+                  type: string
+                  owner: BAP
+                  usage: PROCESSED
+                  description: 'PROCESSED: the buyer app has checked the whole /on_search.'
+                _description:
+                  required: MANDATORY
+                  type: object
+                  owner: BAP
+                  usage: '--'
+                  description: Descriptor of the state. Mandatory.
+              _description:
+                required: MANDATORY
+                type: object
+                owner: BAP
+                usage: '--'
+                description: State of the check. Mandatory.
+            listings:
+              path:
+                required: MANDATORY
+                type: string
+                owner: BAP
+                usage: >-
+                  message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')]
+                description: >-
+                  JSON path to the item and channel. Mandatory when listings is
+                  sent.
+              _description:
+                required: OPTIONAL
+                type: array
+                owner: BAP
+                usage: '--'
+                description: >-
+                  One entry for each approved item and channel. Mandatory when
+                  at least one item is approved. An approved item goes live
+                  after the warehouse quality check.
+            _description:
+              required: MANDATORY
+              type: object
+              owner: BAP
+              usage: '--'
+              description: >-
+                Result of the buyer app check of one /on_search. Mandatory when
+                message is sent.
+          refs:
+            id:
+              required: MANDATORY
+              type: string
+              owner: BAP
+              usage: P1 | I1
+              description: >-
+                Id of what the link is for - the seller id for PROVIDER-LINK, or
+                the item id for ITEM-LINK. Mandatory when refs is sent.
+            code:
+              required: MANDATORY
+              type: string
+              owner: BAP
+              usage: PROVIDER-LINK | ITEM-LINK
+              description: >-
+                PROVIDER-LINK (seller page) or ITEM-LINK (item page for one
+                channel). Mandatory when refs is sent.
+            path:
+              required: MANDATORY
+              type: string
+              owner: BAP
+              usage: message.catalog.bpp/providers[?(@.id=='P1')]
+              description: >-
+                JSON path to the seller. For ITEM-LINK, the path to the item and
+                channel, as in listings.path. Mandatory when refs is sent.
+            uri:
+              required: MANDATORY
+              type: string
+              owner: BAP
+              usage: https://bnp.example.com/sellers/P1
+              description: >-
+                Link to the seller page or the item page on the buyer app.
+                Mandatory when refs is sent.
+            _description:
+              required: OPTIONAL
+              type: array
+              owner: BAP
+              usage: '--'
+              description: >-
+                Links on the buyer app: one for the seller (PROVIDER-LINK) and
+                one for each listed item and channel (ITEM-LINK). Only in the
+                call with message.
 x-errorcodes:
-  code: []
+  code:
+    - code: 20000
+      Event: /on_search rejected, other errors (NACK)
+      Description: >-
+        Invalid catalog - the buyer app could not process the /on_search for any
+        reason other than an unknown seller. The error has a text message. No
+        /catalog_status is sent for that message
+      From: BAP
+    - code: 20003
+      Event: /on_search for an unknown seller (NACK)
+      Description: >-
+        Provider not found - an update in the /on_search is for a seller the
+        buyer app does not have. The seller ids are in the message. No
+        /catalog_status is sent for that message
+      From: BAP
+    - code: 90001
+      Event: Seller rejected (PROVIDER-ERROR)
+      Description: Seller fulfillment rate is below the declared standard
+      From: BAP
+    - code: 90035
+      Event: Seller rejected (PROVIDER-ERROR)
+      Description: Seller has not accepted the current export terms version
+      From: BAP
+    - code: 91003
+      Event: Item rejected (ITEM-ERROR)
+      Description: Item images missing
+      From: BAP
+    - code: 91032
+      Event: Item rejected (ITEM-ERROR)
+      Description: Compliance document required for the channel is missing
+      From: BAP
+    - code: 91033
+      Event: Item rejected (ITEM-ERROR)
+      Description: Compliance document expired (valid_to before the message date)
+      From: BAP
+    - code: 91034
+      Event: Item rejected (ITEM-ERROR)
+      Description: Missing or invalid ITC-HS code
+      From: BAP
+    - code: 91035
+      Event: Item rejected (ITEM-ERROR)
+      Description: Missing or invalid packed weight or dimensions
+      From: BAP
+    - code: 91040
+      Event: Item rejected (ITEM-ERROR)
+      Description: Compliance document is invalid or does not match the item
+      From: BAP
+    - code: 92003
+      Event: Catalogue rejected (BPP-ERROR)
+      Description: Mandatory field missing for all providers
+      From: BAP
 x-tlc:
   code: []
 x-featureui:
-  filenames: []
+  filenames:
+    - catalog-status.md
+    - cost-heads.md
+    - offers.md
+    - search-and-on-search.md
 x-testcasesui:
   filenames: []
 x-changeLog:

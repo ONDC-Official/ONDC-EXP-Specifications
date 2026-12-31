@@ -1,0 +1,100 @@
+search:
+  examples:
+    - summary: search_request_terms_channels
+      description: UK (GBR) search with the export terms and two channels (CH1, CH2), without cost heads
+      value:
+        $ref: ./search/search_request_terms_channels.yaml
+    - summary: search_request_cost_heads_gbr
+      description: UK (GBR) search with two channels (CH1 and CH2) and all the cost heads for CH1. The UK threshold is GBP 135
+      value:
+        $ref: ./search/search_request_cost_heads_gbr.yaml
+    - summary: search_request_cost_heads_deu
+      description: Germany (DEU) search, sent separately (its own message_id) as one /search is sent per destination country, with one IOSS (EU import VAT scheme) channel (CH3) and its cost heads, including the EU handling fee and its tax. The EU threshold is EUR 150
+      value:
+        $ref: ./search/search_request_cost_heads_deu.yaml
+
+on_search:
+  examples:
+    - summary: on_search_request_full_catalog_with_offer
+      description: The first /on_search - the seller app, seller P1, its stock location, the items I1 and I2 with INR prices per channel and compliance documents, and the discount offer discp10
+      value:
+        $ref: ./on_search/full/on_search_request_full_catalog_with_offer.yaml
+    - summary: on_search_request_full_catalog_no_offer
+      description: The first /on_search without offers - the seller app, seller P1, its stock location and the items I1 and I2 with INR prices per channel and compliance documents
+      value:
+        $ref: ./on_search/full/on_search_request_full_catalog_no_offer.yaml
+    - summary: on_search_request_full_catalog_all_documents
+      description: The first /on_search with every compliance document attached, including the lab test report of I2
+      value:
+        $ref: ./on_search/full/on_search_request_full_catalog_all_documents.yaml
+    - summary: on_search_request_incremental_new_item
+      description: Incremental /on_search in the same transaction - the new item I3 of seller P1
+      value:
+        $ref: ./on_search/incremental/on_search_request_incremental_new_item.yaml
+    - summary: on_search_request_incremental_seller_stopped
+      description: Incremental /on_search in the same transaction - seller P1 is stopped (label disable, no items)
+      value:
+        $ref: ./on_search/incremental/on_search_request_incremental_seller_stopped.yaml
+    - summary: on_search_request_incremental_seller_restarted
+      description: Incremental /on_search in the same transaction - seller P1 is restarted (the seller id and time, with label enable)
+      value:
+        $ref: ./on_search/incremental/on_search_request_incremental_seller_restarted.yaml
+    - summary: on_search_request_offer_discount_end_early
+      description: Incremental /on_search - the end date of the discount offer discp10 is moved earlier (the same offer id is sent again)
+      value:
+        $ref: ./on_search/offers/on_search_request_offer_discount_end_early.yaml
+    - summary: on_search_request_offer_discount_category
+      description: Incremental /on_search - discount offer on a category, 10% off all items in Handbags
+      value:
+        $ref: ./on_search/offers/on_search_request_offer_discount_category.yaml
+    - summary: on_search_request_offer_discount_cart
+      description: Incremental /on_search - cart offer, INR 150 off for INR 3000 or more (no item_ids or category_ids)
+      value:
+        $ref: ./on_search/offers/on_search_request_offer_discount_cart.yaml
+    - summary: on_search_request_offer_buy_x_get_y
+      description: Incremental /on_search - buyXgetY offer, buy 2 units of I1 and get 1 more free
+      value:
+        $ref: ./on_search/offers/on_search_request_offer_buy_x_get_y.yaml
+    - summary: on_search_request_offer_freebie
+      description: Incremental /on_search - freebie offer, 1 free unit of item I3 when I1 purchases total INR 3000 or more
+      value:
+        $ref: ./on_search/offers/on_search_request_offer_freebie.yaml
+    - summary: on_search_request_offer_slab
+      description: Incremental /on_search - two slab offers on I2, 5% off for 3 to 5 units and 10% off for 6 or more units
+      value:
+        $ref: ./on_search/offers/on_search_request_offer_slab.yaml
+    - summary: on_search_request_offer_combo
+      description: Incremental /on_search - combo offer, 15% off item I1 when it is bought with item I2
+      value:
+        $ref: ./on_search/offers/on_search_request_offer_combo.yaml
+    - summary: on_search_request_incremental_corrected_item
+      description: Incremental /on_search after a rejection - the seller sends the corrected item I2 with the lab test report that was missing
+      value:
+        $ref: ./on_search/incremental/on_search_request_incremental_corrected_item.yaml
+
+catalog_status:
+  examples:
+    - summary: catalog_status_request_all_listed
+      description: I1 is listed on CH1 and CH2 and I2 on CH1. Nothing is rejected, so the call has no errors
+      value:
+        $ref: ./catalog_status/catalog_status_request_all_listed.yaml
+    - summary: catalog_status_request_partly_rejected
+      description: I1 is listed on CH1 and CH2, and I2 is rejected on CH1 because its lab test report is missing. The call has both message (listings and links) and errors
+      value:
+        $ref: ./catalog_status/catalog_status_request_partly_rejected.yaml
+    - summary: catalog_status_request_item_rejected_one_channel
+      description: I1 is listed on CH1 and rejected on CH2, because its material composition document for CH2 does not match the item (91040). I2 is rejected on CH1 because its lab test report is missing (91032). The only item link is for I1 on CH1. This is another possible result for the same /on_search as partly_rejected, so it has the same message_id (M2)
+      value:
+        $ref: ./catalog_status/catalog_status_request_item_rejected_one_channel.yaml
+    - summary: catalog_status_request_corrected_item_listed
+      description: After the corrected /on_search, I2 is listed on CH1. I1 was already listed. It has its own message_id, as every /catalog_status does
+      value:
+        $ref: ./catalog_status/catalog_status_request_corrected_item_listed.yaml
+    - summary: catalog_status_request_seller_rejected
+      description: The whole seller P1 is rejected, PROVIDER-ERROR. P1 is the only seller of the first /on_search, so nothing is listed and the call has errors only. This is another possible result for that /on_search, so it has the same message_id (M2) as partly_rejected. The code and message are those of the Rejections table in the catalog status document
+      value:
+        $ref: ./catalog_status/catalog_status_request_seller_rejected.yaml
+    - summary: catalog_status_request_catalog_rejected
+      description: The whole catalogue is rejected, BPP-ERROR. The call has errors only, as nothing is listed. This is another possible result for the first /on_search, so it has the same message_id (M2) as partly_rejected. The path, code and message are those of the Rejections table in the catalog status document
+      value:
+        $ref: ./catalog_status/catalog_status_request_catalog_rejected.yaml

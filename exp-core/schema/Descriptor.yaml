@@ -1,0 +1,37 @@
+description: Name and other details of an object. Where it is used says which fields are sent.
+type: object
+properties:
+  name:
+    type: string
+    description: Name.
+  short_desc:
+    type: string
+    description: Short description.
+  code:
+    type: string
+    description: Code. Its format is given where the descriptor is used.
+  symbol:
+    type: string
+    format: uri
+    description: Optional. URL of an icon or logo.
+  images:
+    type: array
+    description: Image URLs.
+    minItems: 1
+    items:
+      type: string
+      format: uri
+  media:
+    type: array
+    description: Rich content - images, 360 images, videos and 3D models. The main images stay in images.
+    items:
+      allOf:
+        - $ref: ./Media.yaml
+        - type: object
+          required:
+            - type
+  tags:
+    type: array
+    description: Tag groups.
+    items:
+      $ref: ./Tag.yaml

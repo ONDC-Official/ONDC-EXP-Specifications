@@ -1,0 +1,71 @@
+description: An offer of a seller on one or more channels, sent in /on_search providers.offers. The offer type is in descriptor.code. The condition of the offer is in the qualifier tag and the benefit in the benefit tag. See the offers document for what each type sends.
+type: object
+properties:
+  id:
+    type: string
+    description: Offer id, unique for the seller, for example discp10. To end an offer early, send the same id again with an earlier end time.
+  descriptor:
+    type: object
+    properties:
+      code:
+        type: string
+        description: Offer type - discount, buyXgetY, freebie, slab or combo.
+      images:
+        type: array
+        description: Banner image URLs of the offer.
+        items:
+          type: string
+          format: uri
+    required:
+      - code
+  channel_ids:
+    type: array
+    description: Channels where the offer is valid, for example CH1. Channel ids come from export_channels.id in the /search.
+    minItems: 1
+    items:
+      type: string
+  category_ids:
+    type: array
+    description: Sub-categories the offer applies to, for example Handbags. Values from the category_id of the items.
+    items:
+      type: string
+  item_ids:
+    type: array
+    description: Ids of the items the offer applies to, for example I1. If neither item_ids nor category_ids is sent, the offer applies to all items of the seller in the cart on these channels.
+    items:
+      type: string
+  time:
+    type: object
+    description: Validity of the offer. The consumer order must be placed between range.start and range.end.
+    properties:
+      label:
+        type: string
+        description: Always valid.
+      range:
+        type: object
+        properties:
+          start:
+            type: string
+            format: date-time
+            description: Start date and time of the offer.
+          end:
+            type: string
+            format: date-time
+            description: End date and time of the offer.
+        required:
+          - start
+          - end
+    required:
+      - label
+      - range
+  tags:
+    type: array
+    description: Tag groups of the offer - qualifier (the condition), benefit (what the buyer gets) and meta (settings). Which codes each offer type sends is in the offers document.
+    items:
+      $ref: ./Tag.yaml
+required:
+  - id
+  - descriptor
+  - channel_ids
+  - time
+  - tags

@@ -6,3 +6,33 @@ Context:
 
 Error:
   $ref: "../../../../schema/Error.yaml"
+
+Address:
+  $ref: "../../../../schema/Address.yaml"
+
+Location:
+  $ref: "../../../../schema/Location.yaml"
+
+Media:
+  $ref: "../../../../schema/Media.yaml"
+
+Tag:
+  $ref: "../../../../schema/Tag.yaml"
+
+Descriptor:
+  $ref: "../../../../schema/Descriptor.yaml"
+
+CostHead:
+  $ref: "../../../../schema/CostHead.yaml"
+
+ExportChannel:
+  $ref: "../../../../schema/ExportChannel.yaml"
+
+Item:
+  $ref: "../../../../schema/Item.yaml"
+
+Provider:
+  $ref: "../../../../schema/Provider.yaml"
+
+Offer:
+  $ref: "../../../../schema/Offer.yaml"

@@ -14,12 +14,81 @@ properties:
           - bpp_uri
   message:
     type: object
+    description: The listed items. Sent when at least one item is listed. When nothing is listed, the call has errors only.
     properties:
       catalog_status:
         type: object
-        description: Placeholder. The fields of this object are added with the flow that uses this API.
+        description: The result of the check of one /on_search by the buyer app. transaction_id in the context is that of the /on_search being answered, and message_id is a new id.
+        properties:
+          state:
+            type: object
+            properties:
+              descriptor:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    description: PROCESSED - the buyer app has checked the whole /on_search.
+                required:
+                  - code
+            required:
+              - descriptor
+          listings:
+            type: array
+            description: One entry for each approved item and channel. Sent when at least one item is approved. An approved item goes live after the warehouse quality check.
+            items:
+              type: object
+              properties:
+                path:
+                  type: string
+                  description: JSON path to the item and channel, for example message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')].
+              required:
+                - path
+        required:
+          - state
+      refs:
+        type: array
+        description: Optional. Links on the buyer app - one for the seller (PROVIDER-LINK) and one for each listed item and channel (ITEM-LINK). Only in the call with message.
+        items:
+          type: object
+          properties:
+            id:
+              type: string
+              description: Id of what the link is for - the seller id for PROVIDER-LINK, for example P1, or the item id for ITEM-LINK, for example I1. For ITEM-LINK, path shows the channel.
+            code:
+              type: string
+              description: PROVIDER-LINK (seller page) or ITEM-LINK (item page for one channel).
+            path:
+              type: string
+              description: JSON path to the seller, for example message.catalog.bpp/providers[?(@.id=='P1')]. For ITEM-LINK, the JSON path to the item and channel, as in listings.path.
+            uri:
+              type: string
+              format: uri
+              description: Link to the seller page or the item page on the buyer app.
+          required:
+            - id
+            - code
+            - path
+            - uri
     required:
       - catalog_status
+  errors:
+    type: array
+    description: Sent when an item (ITEM-ERROR), a whole seller (PROVIDER-ERROR) or the whole catalog (BPP-ERROR) is rejected. It can be in the same call as message, which then has the listed items. Each error has a type, a code, a path and a message. One item can have more than one error.
+    items:
+      allOf:
+        - $ref: ../../../../schema/Error.yaml
+        - type: object
+          properties:
+            type:
+              enum:
+                - ITEM-ERROR
+                - PROVIDER-ERROR
+                - BPP-ERROR
+          required:
+            - type
+            - code
+            - path
+            - message
 required:
   - context
-  - message

@@ -1,0 +1,21 @@
+context:
+  domain: ONDC:EXP10
+  action: on_search
+  country: GBR
+  city: '*'
+  core_version: 1.2.5
+  bap_id: bnp.example.com
+  bap_uri: https://bnp.example.com/ondc
+  bpp_id: snp.example.com
+  bpp_uri: https://snp.example.com/ondc
+  transaction_id: T1
+  message_id: M4
+  timestamp: '2026-12-03T10:00:30.000Z'
+  ttl: PT30S
+message:
+  catalog:
+    bpp/providers:
+      - id: P1
+        time:
+          label: disable
+          timestamp: '2026-12-03T10:00:00.000Z'

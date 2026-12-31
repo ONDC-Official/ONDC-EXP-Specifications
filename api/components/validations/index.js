@@ -1,16 +1,8 @@
-// Runs the validations that need the whole spec with all links merged: flows, examples, enums and tags are
-// checked against the API schemas. app.js calls runValidations before it builds.
-// The file checks in tests/index.js run on each .yaml file; these run on the whole spec.
-//
-// Every validation is defined in VALIDATIONS below:
-//   name    short id, shown in the output
-//   skip    command line option that turns the check off (for example `node app.js skip-flows`)
-//   want    what we want to be true, and why (printed when the check fails)
-//   run     the rule, in <name>.js: run({ schema, schemaMap }) returns a list
-//           of error messages ([] = passed)
-//
-// schema    the resolved components (flows, examples, enum, tags) from api/components/index.yaml
-// schemaMap API name (for example "search") -> its request schema
+// Validations on the whole merged spec; app.js runs them before the build and stops at the first failure.
+// Each entry: name (shown in output), skip (command line option to turn it off), want (printed on failure),
+// run({ schema, schemaMap }) -> list of errors ([] = passed).
+// schema: the resolved components of index.yaml. schemaMap: API name -> its request schema.
+
 const config = require("./config");
 
 const VALIDATIONS = [
@@ -40,8 +32,7 @@ const VALIDATIONS = [
   },
 ];
 
-// Runs the validations in order, leaving out the ones named in args. Stops at the first validation
-// that fails and prints its errors. Returns true if a check failed, so the build must not run.
+// Runs the validations not skipped in args; returns true if one failed.
 async function runValidations({ schema, schemaMap, args = process.argv }) {
   for (const check of VALIDATIONS) {
     if (args.includes(check.skip)) continue;

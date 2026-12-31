@@ -1,12 +1,12 @@
-description: An error. In /catalog_status it rejects an item (ITEM-ERROR), a seller (PROVIDER-ERROR) or the whole catalog (BPP-ERROR).
+description: An error. In an ACK or NACK, or a callback, it says why the call failed. In /catalog_status it rejects an item (ITEM-ERROR), a seller (PROVIDER-ERROR) or the whole catalog (BPP-ERROR).
 type: object
 properties:
   type:
     type: string
-    description: Error type, for example ITEM-ERROR, PROVIDER-ERROR or BPP-ERROR.
+    description: Error type, for example DOMAIN-ERROR in a NACK, or ITEM-ERROR, PROVIDER-ERROR or BPP-ERROR in /catalog_status.
   code:
     type: string
-    description: Error code, for example 91032. Catalogue status codes are in the contract Annexure.
+    description: Error code, for example 20003 or 91032. The codes are in the error code list (error_codes/index.yaml, shown in the Error-UI tab).
   path:
     type: string
     description: JSON path to what failed, using ids and codes, not positions.

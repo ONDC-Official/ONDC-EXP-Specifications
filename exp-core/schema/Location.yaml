@@ -1,0 +1,16 @@
+description: A place with an id, a position and an address.
+type: object
+properties:
+  id:
+    type: string
+    description: Location id, unique for the sender, for example L1.
+  gps:
+    type: string
+    description: Latitude and longitude as "lat,long", for example 12.9716,77.5946.
+    pattern: '^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$'
+  address:
+    $ref: ./Address.yaml
+required:
+  - id
+  - gps
+  - address

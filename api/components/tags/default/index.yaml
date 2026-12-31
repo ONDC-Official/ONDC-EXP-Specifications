@@ -1,1 +1,85 @@
-{}
+search:
+  message:
+    intent:
+      tags:
+        - code: bap_terms
+          description: Export terms of the buyer app (BNP).
+          list:
+            - code: static_terms
+              description: Link to the export terms the seller accepted earlier. Empty ("") when terms are sent for the first time.
+            - code: static_terms_new
+              description: Link to the new export terms. The version number is part of the link, so each new version has a new link.
+            - code: effective_date
+              description: Date and time from which the terms in static_terms_new apply. Sent with static_terms_new.
+on_search:
+  message:
+    catalog:
+      bpp/descriptor:
+        tags:
+          - code: bpp_terms
+            description: Terms of the seller app (SNP).
+            list:
+              - code: mandatory_arbitration
+                description: Whether disputes go to arbitration first, true or false.
+              - code: court_jurisdiction
+                description: City whose courts handle disputes, for example Bengaluru. /on_confirm repeats it.
+      bpp/providers:
+        items:
+          tags:
+            - code: origin
+              description: Origin of the item.
+              list:
+                - code: country
+                  description: Country of origin of the item, ISO 3166-1 alpha-3 code, for example IND.
+            - code: attr
+              description: Product details of the item - packed weight and size, and the attributes of the category.
+              list:
+                - code: weight
+                  description: Packed weight in kg, for example 0.450.
+                - code: length
+                  description: Packed length in cm.
+                - code: breadth
+                  description: Packed breadth in cm.
+                - code: height
+                  description: Packed height in cm. Must be more than 0.
+                - code: brand
+                  description: Brand of the item. Attribute code, as per category.
+                - code: colour
+                  description: Colour of the item as a hex code, for example #F5F5DC. Attribute code, as per category.
+                - code: material
+                  description: Material of the item, for example cotton. Attribute code, as per category.
+                - code: pattern
+                  description: Pattern of the item, for example solid/plain. Attribute code, as per category.
+        offers:
+          tags:
+            - code: qualifier
+              description: The condition of the offer. The codes sent depend on the offer type (see the offers document). item_count_upper is not sent if there is no upper limit. min_value is in INR.
+              list:
+                - code: min_value
+                  description: Minimum value of the matching items, in INR, as the consumer price shown on the channel without shipping.
+                - code: item_count
+                  description: Number of units needed (buyXgetY, slab). For slab it is the lower limit of the slab.
+                - code: item_count_upper
+                  description: Upper limit of the slab, in units. Not sent if there is no upper limit.
+                - code: item_id
+                  description: Combo only. The other item that must be bought together. Send one item_id entry for each other item.
+            - code: benefit
+              description: What the buyer gets. The codes sent depend on the offer type (see the offers document). value is in INR when value_type is amount; value_cap and item_value are always in INR.
+              list:
+                - code: value_type
+                  description: percent or amount.
+                - code: value
+                  description: The discount, as a negative number, for example -10.00. A percentage when value_type is percent, INR when it is amount.
+                - code: value_cap
+                  description: The maximum discount, in INR, as a negative number, for example -500.00.
+                - code: item_id
+                  description: The extra item the buyer gets (buyXgetY, freebie).
+                - code: item_count
+                  description: Number of extra units the buyer gets (buyXgetY, freebie).
+                - code: item_value
+                  description: Price of the extra item, in INR. 0.00 means free.
+            - code: meta
+              description: Settings of the offer.
+              list:
+                - code: additive
+                  description: yes if the offer can be used together with other offers on the same order, no if it must be used alone. There is no auto code, as the channel always applies the offer.

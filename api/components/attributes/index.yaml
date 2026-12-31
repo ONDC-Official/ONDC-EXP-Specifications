@@ -1,4 +1,3 @@
-# Export (EXP) attribute sets will be added here.
-# Export:
-#   attribute_set:
-#     $ref: ./export/index.yaml
+Export:
+  attribute_set:
+    $ref: ./export/index.yaml

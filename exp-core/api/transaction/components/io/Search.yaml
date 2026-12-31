@@ -15,7 +15,85 @@ properties:
     properties:
       intent:
         type: object
-        description: Placeholder. The fields of this object are added with the flow that uses this API.
+        description: The export terms and channels for one destination country (context.country). One /search is sent per destination country.
+        properties:
+          type:
+            type: string
+            description: What the buyer app is asking for. Only value is TERMS_AND_COSTS.
+          export_category_ids:
+            type: array
+            description: The top-level category the buyer app wants (one value), for example Fashion. Not sent = all categories.
+            minItems: 1
+            maxItems: 1
+            items:
+              type: string
+          category_ids:
+            type: array
+            description: Sub-categories of the items, for example Handbags. Each is inside one of the categories in export_category_ids. Not sent = all sub-categories of the categories asked for.
+            minItems: 1
+            items:
+              type: string
+          currency:
+            type: string
+            description: Currency the consumer pays in, for example GBP. All channels in this /search use it. Warehouse costs are in INR.
+            pattern: ^[A-Z]{3}$
+          fx_rate:
+            type: string
+            description: INR value of 1 unit of currency, for example 110.00. Only a guide - the rate at payment time is used. INR amounts of offers are converted at the rate in the latest /search before the order.
+            pattern: ^\d+(\.\d+)?$
+          fulfillments:
+            type: array
+            description: Where the stock goes - the warehouse of the exporter of record (EoR). /init then sends the warehouse id only.
+            minItems: 1
+            items:
+              type: object
+              properties:
+                end:
+                  type: object
+                  properties:
+                    location:
+                      description: The EoR warehouse - id (for example WH1), gps and address.
+                      allOf:
+                        - $ref: ../../../../schema/Location.yaml
+                  required:
+                    - location
+              required:
+                - end
+          payment:
+            type: object
+            properties:
+              buyer_app_finder_fee_type:
+                type: string
+                description: Type of buyer app finder fee - percent or amount.
+                enum:
+                  - percent
+                  - amount
+              buyer_app_finder_fee_amount:
+                type: string
+                description: Buyer app finder fee, a percentage or an amount as per the type, for example 3.
+                pattern: ^\d+(\.\d+)?$
+            required:
+              - buyer_app_finder_fee_type
+              - buyer_app_finder_fee_amount
+          export_channels:
+            type: array
+            description: One object per overseas marketplace in the destination country.
+            minItems: 1
+            items:
+              $ref: ../../../../schema/ExportChannel.yaml
+          tags:
+            type: array
+            description: Tag groups. bap_terms holds the export terms of the buyer app (static_terms, static_terms_new, effective_date).
+            items:
+              $ref: ../../../../schema/Tag.yaml
+        required:
+          - type
+          - currency
+          - fx_rate
+          - fulfillments
+          - payment
+          - export_channels
+          - tags
     required:
       - intent
 required:

@@ -13,7 +13,7 @@ properties:
     pattern: ^[A-Z]{3}$
   city:
     type: string
-    description: City code. Always "*", since export is not city specific.
+    description: City code. Always "*" (all cities), because channels are defined per country.
   core_version:
     type: string
     description: Version of the ONDC core specification, for example 1.2.5.

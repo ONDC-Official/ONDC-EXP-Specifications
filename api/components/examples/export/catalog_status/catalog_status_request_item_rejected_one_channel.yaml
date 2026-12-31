@@ -1,0 +1,39 @@
+context:
+  domain: ONDC:EXP10
+  action: catalog_status
+  country: GBR
+  city: '*'
+  core_version: 1.2.5
+  bap_id: bnp.example.com
+  bap_uri: https://bnp.example.com/ondc
+  bpp_id: snp.example.com
+  bpp_uri: https://snp.example.com/ondc
+  transaction_id: T1
+  message_id: M2
+  timestamp: '2026-12-01T08:05:00.000Z'
+  ttl: PT30S
+errors:
+  - type: ITEM-ERROR
+    code: '91040'
+    path: message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].compliance_documents[?(@.code=='material_composition' && @.channel_id=='CH2')]
+    message: Material composition document for CH2 does not match the item
+  - type: ITEM-ERROR
+    code: '91032'
+    path: message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I2')].compliance_documents[?(@.code=='lab_test_certificate' && @.channel_id=='CH1')]
+    message: Lab test report is missing
+message:
+  catalog_status:
+    state:
+      descriptor:
+        code: PROCESSED
+    listings:
+      - path: message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')]
+  refs:
+    - id: P1
+      code: PROVIDER-LINK
+      path: message.catalog.bpp/providers[?(@.id=='P1')]
+      uri: https://bnp.example.com/sellers/P1
+    - id: I1
+      code: ITEM-LINK
+      path: message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')]
+      uri: https://bnp.example.com/CH1/items/P1/I1

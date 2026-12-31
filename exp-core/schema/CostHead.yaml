@@ -1,0 +1,35 @@
+description: One cost of a channel, sent in /search export_channels.cost_heads. One object per rate - for example one freight and one export_packing_labels object per weight band, and one object per category group where the rate differs. The heads are applied in the order set out in the cost heads document (Order of application).
+type: object
+properties:
+  code:
+    type: string
+    description: Name of the cost - consumer_tax, marketplace_commission, freight, ddp_handling_fee, customs_duty, statutory_handling_fee, statutory_handling_fee_tax, import_tax, eor_fee, pick_pack_handover or export_packing_labels. When each applies is in the cost heads document.
+  cost_type:
+    type: string
+    description: percentage (a % of an amount) or value (a fixed amount). Sent together with cost_value.
+  cost_value:
+    type: string
+    description: The rate or the fixed amount, as a decimal string. 20.00 means 20% when cost_type is percentage; 9.50 is a fixed charge when cost_type is value. In the channel currency, except pick_pack_handover and export_packing_labels, which are in INR.
+    pattern: ^\d+(\.\d+)?$
+  export_category_ids:
+    type: array
+    description: Categories this cost applies to, from the ONDC category list, for example Fashion. Not sent = applies to all categories.
+    items:
+      type: string
+  price_includes_tax:
+    type: string
+    description: consumer_tax only, and mandatory for it. Y - the consumer price already includes the tax. N - the tax is added on top of the price.
+  weight_band:
+    type: string
+    description: freight and export_packing_labels only, and mandatory for them. Parcel weight band in kg that this amount covers, for example 0.5 means a parcel up to 0.5 kg.
+    pattern: ^\d+(\.\d+)?$
+  volumetric_divisor:
+    type: string
+    description: freight only, optional. Number used to turn parcel size into weight - length x breadth x height in cm, divided by this number, for example 5000. The higher of actual and size weight is used for the band.
+    pattern: ^\d+(\.\d+)?$
+  min_value:
+    type: string
+    description: eor_fee only, optional. Minimum fee per order, in the channel currency, for example 1.00. Applies when the percentage amount is lower.
+    pattern: ^\d+(\.\d+)?$
+required:
+  - code

@@ -1,0 +1,31 @@
+summary: "Export catalog - with cost heads"
+details:
+  - description: "How the buyer app sends the costs of a channel in /search, so that the seller knows them before pricing. Cost heads are optional."
+    mermaid: |-
+      sequenceDiagram
+        title Export catalog - with cost heads
+        participant Buyer App (BNP)
+        participant Seller App (SNP)
+        Buyer App (BNP)->>Seller App (SNP): /search - terms, channels and cost heads (GBR)
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+        Note over Seller App (SNP): Reads and accepts the export terms (offline)
+        Seller App (SNP)->>Buyer App (BNP): /on_search - full catalogue with all documents
+        Buyer App (BNP)-->>Seller App (SNP): ACK
+        Buyer App (BNP)->>Seller App (SNP): /catalog_status - all items listed
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+steps:
+  - summary: "Buyer app to seller apps: the export terms and channels, with the cost heads of CH1 (message_id M1). Cost heads are optional; the calls are the same without them."
+    api: search
+    example:
+      value:
+        $ref: ../../examples/export/search/search_request_cost_heads_gbr.yaml
+  - summary: "Seller app to buyer app: the sellers who accepted the terms, with items, INR prices per channel and every compliance document. Same message_id as the /search (M1). Next, the buyer app checks it."
+    api: on_search
+    example:
+      value:
+        $ref: ../../examples/export/on_search/full/on_search_request_full_catalog_all_documents.yaml
+  - summary: "Buyer app to seller app: I1 is listed on CH1 and CH2, and I2 on CH1 (message_id M2). Listed items go live after the warehouse quality check."
+    api: catalog_status
+    example:
+      value:
+        $ref: ../../examples/export/catalog_status/catalog_status_request_all_listed.yaml

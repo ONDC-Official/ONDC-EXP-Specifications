@@ -1,6 +1,5 @@
-// Rule for the "examples-schema" check (described in validations/index.js).
-// Uses: schema.examples (the example sets) and schemaMap (API name -> request schema).
-// Returns: one error for each example that does not match its API schema, or [] if all do.
+// "examples-schema": every published example matches the schema of its API.
+
 const { validateSchema } = require("./schema");
 
 module.exports = async function run({ schema, schemaMap }) {

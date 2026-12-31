@@ -1,0 +1,40 @@
+summary: "Export catalog - with offer"
+details:
+  - description: "How an offer is published with the catalogue and ended early. Offers are optional. The buyer app sends one /catalog_status for each /on_search."
+    mermaid: |-
+      sequenceDiagram
+        title Export catalog - with offer
+        participant Buyer App (BNP)
+        participant Seller App (SNP)
+        Buyer App (BNP)->>Seller App (SNP): /search - terms and channels (GBR)
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+        Note over Seller App (SNP): Reads and accepts the export terms (offline)
+        Seller App (SNP)->>Buyer App (BNP): /on_search - full catalogue with offer discp10
+        Buyer App (BNP)-->>Seller App (SNP): ACK
+        Buyer App (BNP)->>Seller App (SNP): /catalog_status - I1 listed, I2 rejected (91032)
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+        Seller App (SNP)->>Buyer App (BNP): /on_search - incremental, discp10 ends early
+        Buyer App (BNP)-->>Seller App (SNP): ACK
+        Buyer App (BNP)->>Seller App (SNP): /catalog_status - result
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+steps:
+  - summary: "Buyer app to seller apps: the export terms and two channels of the UK, CH1 and CH2 (message_id M1). Next, each seller reads and accepts the terms."
+    api: search
+    example:
+      value:
+        $ref: ../../examples/export/search/search_request_terms_channels.yaml
+  - summary: "Seller app to buyer app: the sellers who accepted the terms, with items, INR prices per channel and compliance documents (the lab test report of I2 is pending), plus the offer discp10: 10% off I1 on CH1. Same message_id as the /search (M1). Next, the buyer app checks it."
+    api: on_search
+    example:
+      value:
+        $ref: ../../examples/export/on_search/full/on_search_request_full_catalog_with_offer.yaml
+  - summary: "Buyer app to seller app: I1 is listed on CH1 and CH2. I2 is rejected on CH1 because its lab test report is missing, ITEM-ERROR 91032 (message_id M2)."
+    api: catalog_status
+    example:
+      value:
+        $ref: ../../examples/export/catalog_status/catalog_status_request_partly_rejected.yaml
+  - summary: "Seller app to buyer app, incremental, new message_id (M8): the offer discp10 with the same id and an earlier end date."
+    api: on_search
+    example:
+      value:
+        $ref: ../../examples/export/on_search/offers/on_search_request_offer_discount_end_early.yaml

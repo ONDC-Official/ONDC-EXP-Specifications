@@ -1,0 +1,62 @@
+context:
+  domain: ONDC:EXP10
+  action: on_search
+  country: GBR
+  city: '*'
+  core_version: 1.2.5
+  bap_id: bnp.example.com
+  bap_uri: https://bnp.example.com/ondc
+  bpp_id: snp.example.com
+  bpp_uri: https://snp.example.com/ondc
+  transaction_id: T1
+  message_id: M3
+  timestamp: '2026-12-02T09:00:00.000Z'
+  ttl: PT30S
+message:
+  catalog:
+    bpp/providers:
+      - id: P1
+        items:
+          - id: I3
+            descriptor:
+              code: '4:42022290'
+              name: Cotton drawstring pouch
+              short_desc: Small cotton pouch with drawstring
+              images:
+                - https://snp.example.com/images/i3.png
+              media:
+                - type: video
+                  mimetype: video/mp4
+                  url: https://snp.example.com/videos/i3.mp4
+            export_category_id: Fashion
+            category_id: Pouch
+            seller_prices:
+              - channel_id: CH1
+                value: '410.00'
+            compliance_documents:
+              - channel_id: CH1
+                code: material_composition
+                media:
+                  - mimetype: application/pdf
+                    url: https://snp.example.com/docs/material-i3.pdf
+            tags:
+              - code: origin
+                list:
+                  - code: country
+                    value: IND
+              - code: attr
+                list:
+                  - code: weight
+                    value: '0.100'
+                  - code: length
+                    value: '20.0'
+                  - code: breadth
+                    value: '15.0'
+                  - code: height
+                    value: '1.0'
+                  - code: brand
+                    value: Brand name
+                  - code: colour
+                    value: '#F5F5DC'
+                  - code: material
+                    value: cotton

@@ -1,0 +1,30 @@
+context:
+  domain: ONDC:EXP10
+  action: catalog_status
+  country: GBR
+  city: '*'
+  core_version: 1.2.5
+  bap_id: bnp.example.com
+  bap_uri: https://bnp.example.com/ondc
+  bpp_id: snp.example.com
+  bpp_uri: https://snp.example.com/ondc
+  transaction_id: T1
+  message_id: M7
+  timestamp: '2026-12-07T09:05:00.000Z'
+  ttl: PT30S
+message:
+  catalog_status:
+    state:
+      descriptor:
+        code: PROCESSED
+    listings:
+      - path: message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I2')].seller_prices[?(@.channel_id=='CH1')]
+  refs:
+    - id: P1
+      code: PROVIDER-LINK
+      path: message.catalog.bpp/providers[?(@.id=='P1')]
+      uri: https://bnp.example.com/sellers/P1
+    - id: I2
+      code: ITEM-LINK
+      path: message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I2')].seller_prices[?(@.channel_id=='CH1')]
+      uri: https://bnp.example.com/CH1/items/P1/I2

@@ -1,27 +1,32 @@
 ## What is here
 
-This branch holds only the schemas that the APIs already use. The message bodies are
-placeholders, and each flow adds its own schemas and examples in a later branch.
+This branch holds the schemas that the APIs use. The `/search`, `/on_search` and `/catalog_status`
+bodies are written. The other message bodies are placeholders, and the schemas of the other APIs are added
+in a later branch.
 
 | Schema | Used for |
 |---|---|
 | `Context` | Envelope of every call: domain, action, `country` (destination, ISO alpha-3), `city` ("*"), `core_version`, ids, `timestamp`, `ttl` |
 | `Ack` | Acknowledgement (ACK or NACK) of every call |
-| `Error` | The reason for a NACK |
+| `Error` | The reason for a NACK, and a rejection in `/catalog_status` |
+| `Address`, `Location` | A postal address, and a place with an id, a position and an address (the warehouse of the exporter of record (EoR), a seller location) |
+| `Descriptor`, `Media`, `Tag` | Name and details of a seller app, seller or item; a file with its format and link; a named list of code and value pairs |
+| `ExportChannel`, `CostHead` | One overseas marketplace of a destination country, and one of its costs (`/search`) |
+| `Provider`, `Item`, `Offer` | A seller with its stock locations, one of its products with the INR price per channel and compliance documents, and an offer of the seller (`/on_search`) |
 
 ## Design rules
 
-The contract is a draft and will grow, so the schemas are written to accept change:
+The specification will grow, so the schemas are written to accept change:
 
 - **Objects stay open.** No schema sets `additionalProperties: false`. A participant on an older
   version still accepts a message that carries a field added later. New fields are added as
   optional, and a field becomes required only by the rule below.
-- **Lists that can grow are plain strings.** A closed `enum` is used only for values the contract
-  fixes (for example ACK and NACK). Values the contract says can grow, or marks as proposed or
-  TBD (for example error types), are strings, and their allowed values are
-  written in the description.
+- **Business codes are plain strings.** A schema `enum` is used only for fixed protocol values
+  (ACK and NACK, the API action, the finder fee type and the `/catalog_status` error type).
+  Business codes (cost heads, offer types, media types, labels, link codes) are strings. Their
+  allowed values are in the description and in the enum file (`api/components/enum`).
 - **The version is in the message.** `context.core_version` tells the receiver which version
-  of the contract the sender follows, so a change can be told apart from an older one.
+  of the specification the sender follows, so a change can be told apart from an older one.
 - **A shared schema requires a field only if every API requires it, now and later.** `Context`
   requires the fields that all 10 APIs carry (not `bpp_id` and `bpp_uri`, which `/search` does
   not have). `Ack` requires `status`. `Error` requires `type` and `code`. The `error` object
@@ -45,12 +50,13 @@ The contract is a draft and will grow, so the schemas are written to accept chan
 | `/on_update` | Seller app |
 | `/on_status` | Seller app |
 
-Each API has a `context`, a `message` and, on the callbacks, an optional `error`. The message
-bodies are placeholders for now.
+Each API has a `context`, a `message` and, on the callbacks, an optional `error`. The `/search`,
+`/on_search` and `/catalog_status` bodies are written; the other bodies are placeholders for now.
 
 ## Flows
 
-The flows will be added later.
+The flows for `/search`, `/on_search` and `/catalog_status` are in `api/components/flows`. Stock
+movement and order flows will be added later.
 
 ## Version and domain
 

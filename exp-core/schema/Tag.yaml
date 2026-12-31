@@ -1,0 +1,24 @@
+description: A named group of code and value pairs, for example bap_terms, bpp_terms, origin or attr. The codes and values are defined in the tags of the specification.
+type: object
+properties:
+  code:
+    type: string
+    description: Code of the tag group, for example bap_terms.
+  list:
+    type: array
+    description: The code and value pairs of the group.
+    items:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Code of the pair, for example static_terms.
+        value:
+          type: string
+          description: Value of the pair, always a string.
+      required:
+        - code
+        - value
+required:
+  - code
+  - list

@@ -1,0 +1,64 @@
+description: A seller who accepted the export terms, sent in /on_search with its items and stock locations. The first /on_search sends the whole seller (descriptor, creds, locations, items). An incremental /on_search sends only what changed, with the seller id.
+type: object
+properties:
+  id:
+    type: string
+    description: Seller id, unique in the seller app, for example P1.
+  descriptor:
+    description: The seller - name, short description and optional logo (symbol).
+    allOf:
+      - $ref: ./Descriptor.yaml
+      - type: object
+        required:
+          - name
+  creds:
+    type: array
+    description: Seller legal identifiers, for example GSTIN.
+    items:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The identifier, for example GSTIN-29ABCDE1234F1Z5.
+        descriptor:
+          type: object
+          properties:
+            code:
+              type: string
+              description: For example Identifier.
+            short_desc:
+              type: string
+              description: Name of the identifier, for example GSTIN.
+      required:
+        - id
+  locations:
+    type: array
+    description: Where the seller ships stock from, for example L1.
+    items:
+      $ref: ./Location.yaml
+  items:
+    type: array
+    description: Products of the seller. Not sent when time.label is disable.
+    items:
+      $ref: ./Item.yaml
+  offers:
+    type: array
+    description: Offers of the seller on the channels. To add or change offers, send the seller id and its offers in an incremental /on_search.
+    items:
+      $ref: ./Offer.yaml
+  time:
+    type: object
+    description: Sent when the seller is stopped or restarted. Later changes to a seller are sent as an incremental /on_search in the same transaction.
+    properties:
+      label:
+        type: string
+        description: disable (the seller is stopped) or enable (the seller is restarted).
+      timestamp:
+        type: string
+        format: date-time
+        description: Time of the change.
+    required:
+      - label
+      - timestamp
+required:
+  - id

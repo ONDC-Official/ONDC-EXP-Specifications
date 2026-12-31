@@ -1,9 +1,8 @@
 # Validations
 
-Checks that need the whole spec with all links merged, so they run during `node app.js` after
-`exp_yaml.yaml` is merged and before anything is built. They compare the components (flows,
-examples, enums, tags) with the API schemas. The checks in `tests/` run first and look at one
-file at a time.
+Checks that compare the components (flows, examples, enums, tags) with the API schemas of
+`exp_yaml.yaml`, so they run during `node app.js` after the API schemas are merged and before
+anything is built. The checks in `tests/` run first and need no API schema.
 
 If a validation fails, it prints `[validations] <name>: <error>`, the build stops and the exit
 code is 1. The first failing validation stops the rest.
@@ -15,7 +14,7 @@ code is 1. The first failing validation stops the rest.
 | `enum-keys` | Every enum key exists in the schema and has the type the schema expects. | `skip-enums` |
 | `tag-keys` | Every tag key exists in the schema. | `skip-tags` |
 
-You do not have to use a skip option. Plain `node app.js` runs all four validations. A skip option turns one
+You do not have to use a skip option. Plain `node app.js` runs all the validations. A skip option turns one
 validation off for that build only, for example `node app.js skip-flows skip-tags`.
 
 ## Folder layout
@@ -33,5 +32,3 @@ validation off for that build only, for example `node app.js skip-flows skip-tag
 
 Each rule file exports one `run({ schema, schemaMap })` function that returns a list of error
 messages (`[]` means it passed).
-
-More validations can be added later.

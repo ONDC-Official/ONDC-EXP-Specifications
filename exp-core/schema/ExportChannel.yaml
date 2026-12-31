@@ -1,0 +1,24 @@
+description: One overseas marketplace in the destination country (context.country), sent in /search intent.export_channels.
+type: object
+properties:
+  id:
+    type: string
+    description: Channel id, unique for the buyer app, for example CH1.
+  name:
+    type: string
+    description: Channel name, for example Overseas marketplace 1.
+  description:
+    type: string
+    description: Short description of the channel.
+  threshold:
+    type: string
+    description: Import value limit of the destination country, in the channel currency, for example 135.00 (UK). Not sent if there is no limit.
+    pattern: ^\d+(\.\d+)?$
+  cost_heads:
+    type: array
+    description: Costs for the channel, for example consumer tax, commission and freight. They are applied in the order set out in the cost heads document (Order of application).
+    items:
+      $ref: ./CostHead.yaml
+required:
+  - id
+  - name

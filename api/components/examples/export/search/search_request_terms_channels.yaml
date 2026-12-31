@@ -1,0 +1,54 @@
+context:
+  domain: ONDC:EXP10
+  action: search
+  country: GBR
+  city: '*'
+  core_version: 1.2.5
+  bap_id: bnp.example.com
+  bap_uri: https://bnp.example.com/ondc
+  transaction_id: T1
+  message_id: M1
+  timestamp: '2026-12-01T08:00:00.000Z'
+  ttl: PT30S
+message:
+  intent:
+    type: TERMS_AND_COSTS
+    export_category_ids:
+      - Fashion
+    category_ids:
+      - Handbags
+      - Pouch
+    fulfillments:
+      - end:
+          location:
+            id: WH1
+            gps: 12.9716,77.5946
+            address:
+              name: EoR declared warehouse
+              building: building name
+              locality: locality name
+              city: Bengaluru
+              state: Karnataka
+              country: IND
+              area_code: '560037'
+    currency: GBP
+    fx_rate: '110.00'
+    payment:
+      buyer_app_finder_fee_type: percent
+      buyer_app_finder_fee_amount: '3'
+    export_channels:
+      - id: CH1
+        name: Overseas marketplace 1
+        description: Overseas marketplace 1 (OSM1) in the UK
+      - id: CH2
+        name: Overseas marketplace 2
+        description: Overseas marketplace 2 (OSM2) in the UK
+    tags:
+      - code: bap_terms
+        list:
+          - code: static_terms
+            value: ''
+          - code: static_terms_new
+            value: https://bnp.example.com/ondc/terms/export/1.0/tc.pdf
+          - code: effective_date
+            value: '2026-12-15T00:00:00.000Z'

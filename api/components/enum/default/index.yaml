@@ -1,1 +1,130 @@
-{}
+search:
+  context:
+    domain: &ctx_domain
+      - code: ONDC:EXP10
+        description: Domain of the ONDC Export (EXP) specification.
+    action:
+      - code: search
+        description: The buyer app sends its export terms, channels and costs for one destination country.
+    city: &ctx_city
+      - code: "*"
+        description: Always "*" (all cities), because channels are defined per country.
+  message:
+    intent:
+      type:
+        - code: TERMS_AND_COSTS
+          description: What the buyer app is asking for. Only value. The seller app answers with the sellers who accepted the terms.
+      payment:
+        buyer_app_finder_fee_type:
+          - code: percent
+            description: The buyer app finder fee is a percentage. buyer_app_finder_fee_amount holds the percentage, for example 3.
+          - code: amount
+            description: The buyer app finder fee is a fixed amount. buyer_app_finder_fee_amount holds the amount.
+      export_channels:
+        cost_heads:
+          code:
+            - code: consumer_tax
+              description: "Consumer tax (VAT, GST or sales tax) taken by the marketplace at checkout. When: UK up to GBP 135 on a marketplace, EU up to EUR 150 on an IOSS (Import One-Stop Shop, the EU import VAT scheme) marketplace. Basis: percentage of consumer price. It is taken off first, so the percentage heads below work on the price without tax, except marketplace_commission, which is taken on the consumer price. price_includes_tax Y: tax is taken out of the price. N: tax is added on top."
+            - code: marketplace_commission
+              description: "Commission of the marketplace, netted from its payout. When: always. Basis: percentage of consumer price."
+            - code: freight
+              description: "International freight including fuel. When: always. Basis: fixed per parcel, by weight band (weight_band) and lane. Volumetric weight is length x breadth x height in cm divided by volumetric_divisor."
+            - code: ddp_handling_fee
+              description: "Handling fee of DDP (Delivered Duty Paid) shipping, where duty and fees are paid in advance so the consumer pays nothing at the door. When: UK only above GBP 135; EU and Oman on every order. Basis: fixed per parcel, by lane. Zero where no customs debt arises."
+            - code: customs_duty
+              description: "Customs duty. When: UK only above GBP 135; Oman only above OMR 100; EU on every order. Basis: above the threshold a percentage of customs value; EU up to EUR 150 a fixed amount per tariff line (for example EUR 3)."
+            - code: statutory_handling_fee
+              description: "EU handling fee. When: EU on every order. Basis: fixed per tariff line (for example EUR 2). Changes on the legal date, not on notice."
+            - code: statutory_handling_fee_tax
+              description: "Tax on the EU handling fee. When: EU on every order. Basis: fixed per tariff line (for example EUR 0.38, which is 19% of EUR 2.00)."
+            - code: import_tax
+              description: "Import tax (unrecoverable). When: EU non-IOSS marketplaces or above EUR 150; Oman always. Basis: percentage of customs value plus freight, duty and fees."
+            - code: eor_fee
+              description: "Fee of the exporter of record (EoR). When: always. Basis: percentage of the price without tax, by category, with a minimum per order (min_value)."
+            - code: pick_pack_handover
+              description: "Warehouse work on each order - picking, packing, attaching the documents and handing the parcel to the carrier. When: always. Basis: fixed per parcel, in INR (converted at fx_rate). There is one packing route, so there is one rate."
+            - code: export_packing_labels
+              description: "Outer export carton or mailer and its labels. When: always. Basis: fixed per parcel, in INR, by weight band (converted at fx_rate)."
+          cost_type:
+            - code: percentage
+              description: cost_value is a percentage of an amount, for example 20.00 means 20%.
+            - code: value
+              description: cost_value is a fixed amount, for example 9.50.
+          price_includes_tax:
+            - code: "Y"
+              description: consumer_tax only. The consumer price already includes the tax.
+            - code: "N"
+              description: consumer_tax only. The tax is added on top of the price.
+on_search:
+  context:
+    domain: *ctx_domain
+    action:
+      - code: on_search
+        description: The seller app sends the sellers who accepted the terms, with their items, prices in INR and compliance.
+    city: *ctx_city
+  message:
+    catalog:
+      bpp/providers:
+        time:
+          label:
+            - code: enable
+              description: The seller is restarted. Sent with the timestamp of the change.
+            - code: disable
+              description: The seller is stopped. Sent with the timestamp of the change; no items are sent.
+        items:
+          descriptor:
+            media:
+              type:
+                - code: image
+                  description: A picture of the item, other than the main images in descriptor.images.
+                - code: image_360
+                  description: A 360 degree image of the item.
+                - code: video
+                  description: A video of the item.
+                - code: model_3d
+                  description: A 3D model of the item.
+        offers:
+          descriptor:
+            code:
+              - code: discount
+                description: "A percentage or an amount off. Qualifier: min_value (optional). Benefit: value_type, value, value_cap (optional). Applies once per order, on the combined price of the matching items. Without item_ids and category_ids it is a cart offer."
+              - code: buyXgetY
+                description: "Buy X units, get Y more. Qualifier: item_count, min_value (optional). Benefit: item_count, item_id (optional - the same item if not sent), item_value (0.00 = free). Units of each item are counted separately and the offer repeats for every X units."
+              - code: freebie
+                description: "A free item for an order of at least a value. Qualifier: min_value (optional). Benefit: item_count, item_id. The free item must be in the seller's catalogue for the same channel."
+              - code: slab
+                description: "A discount by quantity slab. Qualifier: item_count, item_count_upper (not sent if there is no upper limit), min_value (optional). Benefit: value_type, value, value_cap. Applies once per order; the units of each item are counted separately."
+              - code: combo
+                description: "A discount when another item is bought together. Qualifier: item_id (the other item; one entry for each other item), min_value (optional). Benefit: value_type, value, value_cap. Applies once per order."
+          time:
+            label:
+              - code: valid
+                description: The validity of the offer. The consumer order must be placed between range.start and range.end.
+catalog_status:
+  context:
+    domain: *ctx_domain
+    action:
+      - code: catalog_status
+        description: The buyer app tells the seller app which items of an /on_search are listed and which are rejected, per channel.
+    city: *ctx_city
+  message:
+    catalog_status:
+      state:
+        descriptor:
+          code:
+            - code: PROCESSED
+              description: The buyer app has checked the whole /on_search. The listed items are in listings and the rejected ones in errors.
+    refs:
+      code:
+        - code: PROVIDER-LINK
+          description: Link to the seller page on the buyer app. id is the seller id.
+        - code: ITEM-LINK
+          description: Link to the item page on the buyer app, for one item on one channel. id is the item id and path shows the channel.
+  errors:
+    type:
+      - code: ITEM-ERROR
+        description: An item is rejected. path points to the item, or to its compliance document.
+      - code: PROVIDER-ERROR
+        description: A whole seller is rejected. path points to the seller.
+      - code: BPP-ERROR
+        description: The whole catalog is rejected. path is message.catalog.

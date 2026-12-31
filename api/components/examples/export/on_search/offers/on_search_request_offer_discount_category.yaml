@@ -1,0 +1,50 @@
+context:
+  domain: ONDC:EXP10
+  action: on_search
+  country: GBR
+  city: '*'
+  core_version: 1.2.5
+  bap_id: bnp.example.com
+  bap_uri: https://bnp.example.com/ondc
+  bpp_id: snp.example.com
+  bpp_uri: https://snp.example.com/ondc
+  transaction_id: T1
+  message_id: M13
+  timestamp: '2026-12-15T14:00:00.000Z'
+  ttl: PT30S
+message:
+  catalog:
+    bpp/providers:
+      - id: P1
+        offers:
+          - id: bags10
+            descriptor:
+              code: discount
+              images:
+                - https://snp.example.com/images/bags10.png
+            channel_ids:
+              - CH1
+            category_ids:
+              - Handbags
+            time:
+              label: valid
+              range:
+                start: '2026-12-20T00:00:00.000Z'
+                end: '2026-12-31T23:59:59.000Z'
+            tags:
+              - code: qualifier
+                list:
+                  - code: min_value
+                    value: '1000.00'
+              - code: benefit
+                list:
+                  - code: value_type
+                    value: percent
+                  - code: value
+                    value: '-10.00'
+                  - code: value_cap
+                    value: '-500.00'
+              - code: meta
+                list:
+                  - code: additive
+                    value: 'no'

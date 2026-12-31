@@ -1,19 +1,15 @@
-// Runs every spec check in tests/checks on the .yaml files under api/components.
-// app.js runs it before the build (require("./tests")); `node tests` runs it alone.
-// Exit code 1 if any check fails, so a broken file cannot reach build.yaml.
-//
-// Every check is defined in the CHECKS list below:
-//   name    short id, shown in the output
-//   want    what we want to be true, and why (printed when the check fails)
-//   checks  what the check actually tests
-//   run     the rule, in checks/<name>.js: run(ctx) returns a list of error
-//           messages for one file ([] = passed)
-//
-// ctx = { file, text, lines, doc, parseError, used, config }
+// Spec checks; app.js runs them first, `node tests` runs them alone.
+// Exits 1 if a check fails, so a broken file cannot reach build.yaml.
+// Each entry: name (shown in output), want (printed on failure), checks (what it tests),
+// run(ctx) -> list of errors ([] = passed).
+// CHECKS run on each file: ctx = { file, text, lines, doc, parseError, used, config }
+// SPEC_CHECKS run once on index.yaml with all files merged: ctx = { spec, config }
+
 const fs = require("fs");
 const path = require("path");
 const yaml = require("js-yaml");
 const config = require("./config");
+const { loadSpec } = require("./spec");
 
 const CHECKS = [
   {
@@ -40,11 +36,36 @@ const CHECKS = [
     checks: "Each used example (reachable from index.yaml through $ref) with a context has context.domain ONDC:EXP10 and context.core_version 1.2.5. Old examples that no index uses are not checked.",
     run: require("./checks/context-domain-version"),
   },
+  {
+    name: "examples-used",
+    want: "Every example file is published and validated, so none can go out of date unnoticed.",
+    checks: "Each .yaml file under an examples folder is reachable from index.yaml through $ref.",
+    run: require("./checks/examples-used"),
+  },
 ];
 
-// Lists every .yaml / .yml file under dir, going into sub-folders.
-// Folders in config.skipDirs (node_modules) are skipped.
-// Returns the list of full file paths.
+const SPEC_CHECKS = [
+  {
+    name: "attributes-mandatory",
+    want: "Every published example sends every MANDATORY attribute of its API.",
+    checks: "Each example is walked next to the attribute rules of its API. A MANDATORY field with no condition, or \"Mandatory when <parent> is sent\" inside a sent parent, must be present.",
+    run: require("./checks/attributes-mandatory"),
+  },
+  {
+    name: "flows-consistency",
+    want: "The calls of each flow fit together.",
+    checks: "The steps of each flow are read in order: message ids, channels, items, categories and /catalog_status paths must match the /search and the catalogue sent before.",
+    run: require("./checks/flows-consistency"),
+  },
+  {
+    name: "error-codes",
+    want: "Every error code used in an example or flow is listed once in the error code list (error_codes/index.yaml).",
+    checks: "The codes in errors and error of each example and flow step are in error_codes/index.yaml, and no code is listed twice.",
+    run: require("./checks/error-codes"),
+  },
+];
+
+// Every .yaml / .yml file under dir, except config.skipDirs.
 function listYamlFiles(dir, files = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (config.skipDirs.includes(entry.name)) continue;
@@ -55,11 +76,7 @@ function listYamlFiles(dir, files = []) {
   return files;
 }
 
-// Finds the files the spec uses: starts at the entry file (index.yaml) and follows
-// every $ref to another file, then every $ref inside that file, and so on.
-// $refs inside the same file ("#/...") are ignored. A file that does not parse is
-// still listed but not followed (the yaml-parse check reports it).
-// Returns a Set of full file paths.
+// The files reachable from index.yaml through $ref to other files ("used" files).
 function referencedFiles(file, seen = new Set()) {
   if (seen.has(file) || !fs.existsSync(file) || !/\.ya?ml$/.test(file)) return seen;
   seen.add(file);
@@ -69,7 +86,6 @@ function referencedFiles(file, seen = new Set()) {
   } catch (error) {
     return seen; // reported by the yaml-parse check
   }
-  // Goes through every value in the file and follows each $ref to another file.
   (function walk(node) {
     if (Array.isArray(node)) return node.forEach(walk);
     if (node && typeof node === "object") {
@@ -85,10 +101,7 @@ function referencedFiles(file, seen = new Set()) {
   return seen;
 }
 
-// Runs every check in CHECKS on every .yaml file.
-// For each file it reads the text, parses it once and passes the same ctx to each check.
-// Prints one line per error, then, if anything failed, which checks failed with their
-// "want", and exits with code 1 so the build does not run. Otherwise prints a pass line.
+// Runs every check on every file, prints the errors and exits 1 if any failed.
 function runChecks() {
   const used = referencedFiles(path.join(config.root, config.entry));
   const files = listYamlFiles(config.root);
@@ -129,6 +142,19 @@ function runChecks() {
     process.exit(1);
   }
   console.log(`[spec-checks] ${files.length} files passed ${CHECKS.length} checks (${CHECKS.map((c) => c.name).join(", ")}).`);
+
+  // The files are valid, so index.yaml can be merged for the spec checks.
+  const spec = loadSpec(path.join(config.root, config.entry));
+  let failed = false;
+  for (const check of SPEC_CHECKS) {
+    const errors = check.run({ spec, config });
+    if (!errors.length) continue;
+    failed = true;
+    for (const error of errors) console.error(`[spec-checks] ${check.name}: ${error}`);
+    console.error(`[spec-checks] ${check.name} failed. Want: ${check.want}`);
+  }
+  if (failed) process.exit(1);
+  console.log(`[spec-checks] the merged spec passed ${SPEC_CHECKS.length} checks (${SPEC_CHECKS.map((c) => c.name).join(", ")}).`);
 }
 
 runChecks();

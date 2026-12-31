@@ -1,17 +1,15 @@
-// Rule for the "tag-keys" check (described in validations/index.js).
-// Uses: schema.tags (the tags) and schemaMap (API name -> request schema).
-// Returns: the error text if a tag key is not in the schema, or [] if all match.
+// "tag-keys": every tag key exists in the API schema.
 
-// Walks a tags object and throws if a key is not in the schema.
+// Throws if a tag key is not in the schema.
 async function traverseTags(currentTagValue, schemaForTraversal, logObject) {
   for (const currentTagKey of Object.keys(currentTagValue)) {
     const currentTag = currentTagValue[currentTagKey];
     const schemaType = schemaForTraversal[currentTagKey];
     if (schemaType) {
       if (Array.isArray(currentTag)) {
-        //write logic for matching tag values
+        // Tag lists are not checked.
       } else {
-        //read from items if type is array.
+        // For a list, use the schema of its items.
         const schema =
           schemaType.type === "object"
             ? schemaType?.properties
@@ -26,13 +24,13 @@ async function traverseTags(currentTagValue, schemaForTraversal, logObject) {
   }
 }
 
-// Checks the tags (or attributes, if isAttribute is set) against the API schemas.
+// Checks the tags (or attributes, if isAttribute) against the API schemas.
 async function validateTags(tags, schema,isAttribute) {
   for (const tag of Object.keys(tags)) {
     const currentTag = tags[tag];
     const currentSchema = schema[tag]?.properties;
 
-    //context & message
+    // context and message
     for (const tagItem of Object.keys(currentTag)) {
       const currentTagValue = currentTag[tagItem];
       let schemaForTraversal;
@@ -49,20 +47,19 @@ async function validateTags(tags, schema,isAttribute) {
   }
 }
 
-// Walks an attributes object and throws if a key is not in the schema.
+// Throws if an attribute key is not in the schema.
 async function traverseAttributes(currentAttributeValue, schemaForTraversal, logObject) {
   for (const currentAttributeKey of Object.keys(currentAttributeValue)) {
     const currentAttr = currentAttributeValue[currentAttributeKey];
     const schemaType = schemaForTraversal[currentAttributeKey];
-        //&& 'type' in currentAttr && 'owner' in currentAttr && 'usage' in currentAttr && 'description' in currentAttr
     if ('required' in currentAttr ) {
       continue ;
     }
     if (schemaType) {
       if (Array.isArray(currentAttr)) {
-        //write logic for matching attribute values
+        // Lists are not checked.
       } else {
-        //read from items if type is array.
+        // For a list, use the schema of its items.
         const schema =
           schemaType.type === "object"
             ? schemaType?.properties

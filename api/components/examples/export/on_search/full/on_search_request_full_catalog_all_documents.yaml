@@ -1,0 +1,157 @@
+context:
+  domain: ONDC:EXP10
+  action: on_search
+  country: GBR
+  city: '*'
+  core_version: 1.2.5
+  bap_id: bnp.example.com
+  bap_uri: https://bnp.example.com/ondc
+  bpp_id: snp.example.com
+  bpp_uri: https://snp.example.com/ondc
+  transaction_id: T1
+  message_id: M1
+  timestamp: '2026-12-01T08:00:30.000Z'
+  ttl: PT30S
+message:
+  catalog:
+    bpp/descriptor:
+      name: Seller NP
+      short_desc: Export seller network participant
+      tags:
+        - code: bpp_terms
+          list:
+            - code: mandatory_arbitration
+              value: 'false'
+            - code: court_jurisdiction
+              value: Bengaluru
+    bpp/providers:
+      - id: P1
+        descriptor:
+          name: Seller 1
+          short_desc: Maker of cotton and jute bags
+        creds:
+          - id: GSTIN-29ABCDE1234F1Z5
+            descriptor:
+              code: Identifier
+              short_desc: GSTIN
+        locations:
+          - id: L1
+            gps: 26.9124,75.7873
+            address:
+              name: Seller 1 warehouse
+              building: building name
+              locality: locality name
+              city: Jaipur
+              state: Rajasthan
+              country: IND
+              area_code: '302001'
+        items:
+          - id: I1
+            descriptor:
+              code: '4:42029200'
+              name: Cotton canvas tote bag
+              short_desc: Cotton canvas tote bag with long handles
+              images:
+                - https://snp.example.com/images/i1.png
+              media:
+                - type: image
+                  mimetype: image/jpeg
+                  url: https://snp.example.com/images/i1-lifestyle.jpg
+                - type: image_360
+                  mimetype: image/jpeg
+                  url: https://snp.example.com/images/i1-360.jpg
+                - type: video
+                  mimetype: video/mp4
+                  url: https://snp.example.com/videos/i1.mp4
+                - type: model_3d
+                  mimetype: model/gltf-binary
+                  url: https://snp.example.com/models/i1.glb
+            export_category_id: Fashion
+            category_id: Handbags
+            seller_prices:
+              - channel_id: CH1
+                value: '1225.00'
+              - channel_id: CH2
+                value: '1320.00'
+            compliance_documents:
+              - channel_id: CH1
+                code: material_composition
+                media:
+                  - mimetype: application/pdf
+                    url: https://snp.example.com/docs/material-i1.pdf
+              - channel_id: CH2
+                code: material_composition
+                media:
+                  - mimetype: application/pdf
+                    url: https://snp.example.com/docs/material-i1.pdf
+            tags:
+              - code: origin
+                list:
+                  - code: country
+                    value: IND
+              - code: attr
+                list:
+                  - code: weight
+                    value: '0.450'
+                  - code: length
+                    value: '40.0'
+                  - code: breadth
+                    value: '35.0'
+                  - code: height
+                    value: '1.5'
+                  - code: brand
+                    value: Brand name
+                  - code: colour
+                    value: '#F5F5DC'
+                  - code: material
+                    value: cotton
+          - id: I2
+            descriptor:
+              code: '4:42022290'
+              name: Jute shopping bag
+              short_desc: Reusable jute shopping bag with cotton handles
+              images:
+                - https://snp.example.com/images/i2.png
+            export_category_id: Fashion
+            category_id: Handbags
+            seller_prices:
+              - channel_id: CH1
+                value: '829.00'
+            compliance_documents:
+              - channel_id: CH1
+                code: material_composition
+                media:
+                  - mimetype: application/pdf
+                    url: https://snp.example.com/docs/material-i2.pdf
+                value: Jute with cotton lining
+              - channel_id: CH1
+                code: lab_test_certificate
+                media:
+                  - mimetype: application/pdf
+                    url: https://snp.example.com/docs/lab-report-i2.pdf
+                  - mimetype: video/mp4
+                    url: https://snp.example.com/videos/lab-test-i2.mp4
+                issuer: Lab name
+            tags:
+              - code: origin
+                list:
+                  - code: country
+                    value: IND
+              - code: attr
+                list:
+                  - code: weight
+                    value: '0.400'
+                  - code: length
+                    value: '35.0'
+                  - code: breadth
+                    value: '30.0'
+                  - code: height
+                    value: '2.0'
+                  - code: brand
+                    value: Brand name
+                  - code: colour
+                    value: '#8B4513'
+                  - code: material
+                    value: jute
+                  - code: pattern
+                    value: solid/plain

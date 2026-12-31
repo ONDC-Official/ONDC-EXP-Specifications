@@ -1,1 +1,5 @@
-{}
+Export:
+  summary: Export - terms, channels, cost heads and catalogue
+  description: The buyer app sends its export terms, channels and cost heads per destination country in /search, and the seller apps answer with the sellers, items, INR prices and compliance in /on_search
+  example_set:
+    $ref: ./export/index.yaml

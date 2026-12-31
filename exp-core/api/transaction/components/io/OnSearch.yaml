@@ -17,7 +17,22 @@ properties:
     properties:
       catalog:
         type: object
-        description: Placeholder. The fields of this object are added with the flow that uses this API.
+        description: The sellers who accepted the export terms, with their items, INR prices and compliance. Later changes are sent as an incremental /on_search in the same transaction.
+        properties:
+          bpp/descriptor:
+            description: The seller app. Its own terms are in the bpp_terms tag. Sent in the first /on_search of a transaction; an incremental /on_search can leave it out.
+            allOf:
+              - $ref: ../../../../schema/Descriptor.yaml
+              - type: object
+                required:
+                  - name
+          bpp/providers:
+            type: array
+            description: Sellers who accepted the export terms.
+            items:
+              $ref: ../../../../schema/Provider.yaml
+        required:
+          - bpp/providers
     required:
       - catalog
   error:

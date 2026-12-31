@@ -1,0 +1,25 @@
+description: A postal address.
+type: object
+properties:
+  name:
+    type: string
+    description: Name of the place, for example Seller 1 warehouse.
+  building:
+    type: string
+    description: Building name or number.
+  locality:
+    type: string
+    description: Locality or area name.
+  city:
+    type: string
+    description: City name, for example Bengaluru.
+  state:
+    type: string
+    description: State name, for example Karnataka.
+  country:
+    type: string
+    description: Country, ISO 3166-1 alpha-3 code, for example IND.
+    pattern: ^[A-Z]{3}$
+  area_code:
+    type: string
+    description: Postal code, for example 560037.

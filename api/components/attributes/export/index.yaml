@@ -1,0 +1,1205 @@
+search:
+  context:
+    domain:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: ONDC:EXP10
+      description: 'Domain of the transaction, ONDC:EXP10.'
+    action:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: search
+      description: 'Name of the API being called.'
+    country:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: GBR
+      description: 'Destination country of the channels, ISO 3166-1 alpha-3 code. One /search is sent per country, and every channel and cost head is for this country. Sent in all export messages.'
+    city:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: '*'
+      description: 'City code. Always "*" (all cities), because channels are defined per country.'
+    core_version:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: 1.2.5
+      description: 'Version of the ONDC core specification.'
+    bap_id:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: bnp.example.com
+      description: 'Subscriber id of the buyer app (BNP).'
+    bap_uri:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: https://bnp.example.com/ondc
+      description: 'Subscriber URL of the buyer app (BNP), where the seller app sends callbacks.'
+    transaction_id:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: T1
+      description: 'Id of the transaction (T1 onboarding, T2 stock movement, T3 consumer order).'
+    message_id:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: M1
+      description: 'Unique id of the request.'
+    timestamp:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: '2026-12-01T08:00:00.000Z'
+      description: 'Time the message was sent, RFC3339.'
+    ttl:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: PT30S
+      description: 'How long after timestamp the message is valid, as an ISO 8601 duration.'
+  message:
+    intent:
+      type:
+        required: MANDATORY
+        type: string
+        owner: BAP
+        usage: TERMS_AND_COSTS
+        description: 'What the buyer app is asking for. Only value: TERMS_AND_COSTS. Sent in every /search.'
+      export_category_ids:
+        required: OPTIONAL
+        type: array
+        owner: BAP
+        usage: Fashion
+        description: The top-level category the buyer app wants (one value). Not sent = all categories.
+      category_ids:
+        required: OPTIONAL
+        type: array
+        owner: BAP
+        usage: Handbags | Pouch
+        description: Sub-categories of the items, each inside one of the categories in export_category_ids. Not sent = all sub-categories of the categories asked for.
+      currency:
+        required: MANDATORY
+        type: string
+        owner: BAP
+        usage: GBP
+        description: 'Currency the consumer pays in. All channels in this /search use it; warehouse costs are in INR.'
+      fx_rate:
+        required: MANDATORY
+        type: string
+        owner: BAP
+        usage: '110.00'
+        description: 'INR value of 1 unit of currency. Only a guide - the rate at payment time is used. INR amounts of offers are converted at the rate in the latest /search before the order.'
+      fulfillments:
+        end:
+          location:
+            id:
+              required: MANDATORY
+              type: string
+              owner: BAP
+              usage: WH1
+              description: 'Id of the warehouse of the exporter of record (EoR). /init then sends this id only.'
+            gps:
+              required: MANDATORY
+              type: string
+              owner: BAP
+              usage: 12.9716,77.5946
+              description: 'Latitude and longitude of the EoR warehouse as "lat,long".'
+            address:
+              name:
+                required: OPTIONAL
+                type: string
+                owner: BAP
+                usage: EoR declared warehouse
+                description: Name of the place.
+              building:
+                required: OPTIONAL
+                type: string
+                owner: BAP
+                usage: building name
+                description: Building name or number.
+              locality:
+                required: OPTIONAL
+                type: string
+                owner: BAP
+                usage: locality name
+                description: Locality or area name.
+              city:
+                required: OPTIONAL
+                type: string
+                owner: BAP
+                usage: Bengaluru
+                description: City name.
+              state:
+                required: OPTIONAL
+                type: string
+                owner: BAP
+                usage: Karnataka
+                description: State name.
+              country:
+                required: OPTIONAL
+                type: string
+                owner: BAP
+                usage: IND
+                description: Country, ISO 3166-1 alpha-3 code.
+              area_code:
+                required: OPTIONAL
+                type: string
+                owner: BAP
+                usage: '560037'
+                description: Postal code.
+              _description:
+                required: MANDATORY
+                type: object
+                owner: BAP
+                usage: '--'
+                description: 'Address of the EoR warehouse.'
+            _description:
+              required: MANDATORY
+              type: object
+              owner: BAP
+              usage: '--'
+              description: 'EoR warehouse for the stock.'
+          _description:
+            required: MANDATORY
+            type: object
+            owner: BAP
+            usage: '--'
+            description: Where the stock ends up - the EoR warehouse.
+        _description:
+          required: MANDATORY
+          type: array
+          owner: BAP
+          usage: '--'
+          description: 'Holds the EoR warehouse.'
+      payment:
+        buyer_app_finder_fee_type:
+          required: MANDATORY
+          type: string
+          owner: BAP
+          usage: percent | amount
+          description: 'Type of buyer app finder fee: percent or amount.'
+        buyer_app_finder_fee_amount:
+          required: MANDATORY
+          type: string
+          owner: BAP
+          usage: '3'
+          description: Buyer app finder fee, a percentage or an amount as per the type.
+        _description:
+          required: MANDATORY
+          type: object
+          owner: BAP
+          usage: '--'
+          description: 'Buyer app finder fee.'
+      export_channels:
+        id:
+          required: MANDATORY
+          type: string
+          owner: BAP
+          usage: CH1
+          description: 'Channel id, unique for the buyer app.'
+        name:
+          required: MANDATORY
+          type: string
+          owner: BAP
+          usage: Overseas marketplace 1
+          description: 'Channel name.'
+        description:
+          required: OPTIONAL
+          type: string
+          owner: BAP
+          usage: Overseas marketplace 1 (OSM1) in the UK
+          description: Short description of the channel.
+        threshold:
+          required: OPTIONAL
+          type: string
+          owner: BAP
+          usage: '135.00'
+          description: Import value limit of the destination country, in the channel currency. Not sent if there is no limit.
+        cost_heads:
+          code:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: consumer_tax | marketplace_commission | freight | ddp_handling_fee | customs_duty | statutory_handling_fee | statutory_handling_fee_tax | import_tax | eor_fee | pick_pack_handover | export_packing_labels
+            description: 'Name of the cost. Mandatory when cost_heads is sent. See the enum for when each applies.'
+          cost_type:
+            required: OPTIONAL
+            type: string
+            owner: BAP
+            usage: percentage | value
+            description: 'percentage (a % of an amount) or value (a fixed amount). Mandatory together with cost_value.'
+          cost_value:
+            required: OPTIONAL
+            type: string
+            owner: BAP
+            usage: 20.00 | 9.50
+            description: The rate or the fixed amount. 20.00 means 20% when cost_type is percentage; 9.50 is a fixed charge when cost_type is value. In the channel currency, except pick_pack_handover and export_packing_labels, which are in INR. Mandatory together with cost_type.
+          export_category_ids:
+            required: OPTIONAL
+            type: array
+            owner: BAP
+            usage: Fashion
+            description: Categories this cost applies to, from the ONDC category list. Not sent = applies to all categories.
+          price_includes_tax:
+            required: OPTIONAL
+            type: string
+            owner: BAP
+            usage: Y | N
+            description: 'consumer_tax only. Y: the consumer price already includes the tax. N: the tax is added on top. Mandatory when code is consumer_tax.'
+          weight_band:
+            required: OPTIONAL
+            type: string
+            owner: BAP
+            usage: '0.5'
+            description: 'freight and export_packing_labels only. Parcel weight band in kg that this amount covers; 0.5 means a parcel up to 0.5 kg. Mandatory when code is freight or export_packing_labels. The amount is by weight band.'
+          volumetric_divisor:
+            required: OPTIONAL
+            type: string
+            owner: BAP
+            usage: '5000'
+            description: 'freight only. Number used to turn parcel size into weight: length x breadth x height in cm divided by this number. The higher of actual and size weight is used for the band.'
+          min_value:
+            required: OPTIONAL
+            type: string
+            owner: BAP
+            usage: '1.00'
+            description: eor_fee only. Minimum fee per order, in the channel currency. Applies when the percentage amount is lower.
+          _description:
+            required: OPTIONAL
+            type: array
+            owner: BAP
+            usage: '--'
+            description: Costs for the channel, for example consumer tax, commission and freight. Optional. Sent so that the seller can see every cost before it sells, as DGFT (Directorate General of Foreign Trade) requires. One object per rate - for example one freight and one export_packing_labels object per weight band, and one per category group where the rate differs. They are applied in the order set out in the cost heads document (Order of application).
+        _description:
+          required: MANDATORY
+          type: array
+          owner: BAP
+          usage: '--'
+          description: 'One object per overseas marketplace in the destination country.'
+      tags:
+        bap_terms:
+          required: MANDATORY
+          type: array
+          owner: BAP
+          usage: '--'
+          description: 'Export terms of the buyer app. Only sellers who accepted the export terms are sent in /on_search.'
+          list:
+            static_terms:
+              required: MANDATORY
+              type: string
+              owner: BAP
+              usage: https://bnp.example.com/ondc/terms/export/1.0/tc.pdf
+              description: Link to the export terms the seller accepted earlier. Empty ("") when terms are sent for the first time. Mandatory when bap_terms is sent.
+            static_terms_new:
+              required: OPTIONAL
+              type: string
+              owner: BAP
+              usage: https://bnp.example.com/ondc/terms/export/1.0/tc.pdf
+              description: Link to the new export terms. The version number is part of the link, so each new version has a new link. Mandatory when there are new terms.
+            effective_date:
+              required: OPTIONAL
+              type: string
+              owner: BAP
+              usage: '2026-12-15T00:00:00.000Z'
+              description: Date and time from which the terms in static_terms_new apply. Mandatory with static_terms_new.
+on_search:
+  context:
+    domain:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: ONDC:EXP10
+      description: 'Domain of the transaction, ONDC:EXP10.'
+    action:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: on_search
+      description: 'Name of the API being called.'
+    country:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: GBR
+      description: 'Destination country of the channels, ISO 3166-1 alpha-3 code. One /search is sent per country, and every channel and cost head is for this country. Sent in all export messages.'
+    city:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: '*'
+      description: 'City code. Always "*" (all cities), because channels are defined per country.'
+    core_version:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: 1.2.5
+      description: 'Version of the ONDC core specification.'
+    bap_id:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: bnp.example.com
+      description: 'Subscriber id of the buyer app (BNP).'
+    bap_uri:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: https://bnp.example.com/ondc
+      description: 'Subscriber URL of the buyer app (BNP), where the seller app sends callbacks.'
+    bpp_id:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: snp.example.com
+      description: 'Subscriber id of the seller app (SNP). Mandatory in a callback.'
+    bpp_uri:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: https://snp.example.com/ondc
+      description: 'Subscriber URL of the seller app (SNP). Mandatory in a callback.'
+    transaction_id:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: T1
+      description: 'Id of the transaction (T1 onboarding, T2 stock movement, T3 consumer order).'
+    message_id:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: M1
+      description: 'Id of the message. A solicited callback uses the message_id of its request; an incremental /on_search has its own.'
+    timestamp:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: '2026-12-01T08:00:30.000Z'
+      description: 'Time the message was sent, RFC3339.'
+    ttl:
+      required: MANDATORY
+      type: string
+      owner: BPP
+      usage: PT30S
+      description: 'How long after timestamp the message is valid, as an ISO 8601 duration.'
+  message:
+    catalog:
+      bpp/descriptor:
+        name:
+          required: MANDATORY
+          type: string
+          owner: BPP
+          usage: Seller NP
+          description: Name of the seller app. Mandatory in the first /on_search.
+        short_desc:
+          required: OPTIONAL
+          type: string
+          owner: BPP
+          usage: Export seller network participant
+          description: Short description of the seller app.
+        tags:
+          bpp_terms:
+            required: MANDATORY
+            type: array
+            owner: BPP
+            usage: '--'
+            description: Terms of the seller app. Mandatory in the first /on_search.
+            list:
+              mandatory_arbitration:
+                required: MANDATORY
+                type: string
+                owner: BPP
+                usage: true | false
+                description: Whether disputes go to arbitration first, true or false.
+              court_jurisdiction:
+                required: MANDATORY
+                type: string
+                owner: BPP
+                usage: Bengaluru
+                description: City whose courts handle disputes. /on_confirm repeats it.
+        _description:
+          required: MANDATORY
+          type: object
+          owner: BPP
+          usage: '--'
+          description: The seller app. Mandatory in the first /on_search; an incremental /on_search can leave it out.
+      bpp/providers:
+        id:
+          required: MANDATORY
+          type: string
+          owner: BPP
+          usage: P1
+          description: 'Seller id, unique in the seller app.'
+        descriptor:
+          name:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: Seller 1
+            description: Name of the seller.
+          short_desc:
+            required: OPTIONAL
+            type: string
+            owner: BPP
+            usage: Maker of cotton and jute bags
+            description: Short description of the seller.
+          symbol:
+            required: OPTIONAL
+            type: string
+            owner: BPP
+            usage: '--'
+            description: URL of the logo of the seller.
+          _description:
+            required: MANDATORY
+            type: object
+            owner: BPP
+            usage: '--'
+            description: The seller. Mandatory in the first /on_search of a seller.
+        creds:
+          id:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: GSTIN-29ABCDE1234F1Z5
+            description: The identifier value, for example GSTIN-29ABCDE1234F1Z5.
+          descriptor:
+            code:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: Identifier
+              description: Kind of credential, for example Identifier.
+            short_desc:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: GSTIN
+              description: Name of the identifier.
+            _description:
+              required: OPTIONAL
+              type: object
+              owner: BPP
+              usage: '--'
+              description: What the identifier is.
+          _description:
+            required: MANDATORY
+            type: array
+            owner: BPP
+            usage: '--'
+            description: Seller legal identifiers, for example GSTIN. Mandatory in the first /on_search of a seller.
+        locations:
+          id:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: L1
+            description: Location id, unique for the seller.
+          gps:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: 26.9124,75.7873
+            description: 'Latitude and longitude as "lat,long".'
+          address:
+            name:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: Seller 1 warehouse
+              description: Name of the place.
+            building:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: building name
+              description: Building name or number.
+            locality:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: locality name
+              description: Locality or area name.
+            city:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: Jaipur
+              description: City name.
+            state:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: Rajasthan
+              description: State name.
+            country:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: IND
+              description: Country, ISO 3166-1 alpha-3 code.
+            area_code:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: '302001'
+              description: Postal code.
+            _description:
+              required: MANDATORY
+              type: object
+              owner: BPP
+              usage: '--'
+              description: 'Address of the seller location.'
+          _description:
+            required: MANDATORY
+            type: array
+            owner: BPP
+            usage: '--'
+            description: 'Where the seller ships stock from. Mandatory in the first /on_search of a seller.'
+        items:
+          id:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: I1
+            description: 'Item id, unique for the seller.'
+          descriptor:
+            code:
+              required: MANDATORY
+              type: string
+              owner: BPP
+              usage: '4:42029200'
+              description: 8-digit ITC-HS code in the type:code format, for example 4:42029200.
+            name:
+              required: MANDATORY
+              type: string
+              owner: BPP
+              usage: Cotton canvas tote bag
+              description: 'Item name.'
+            short_desc:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: Cotton canvas tote bag with long handles
+              description: Short description of the item.
+            symbol:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: '--'
+              description: URL of the icon of the item.
+            images:
+              required: MANDATORY
+              type: array
+              owner: BPP
+              usage: https://snp.example.com/images/i1.png
+              description: 'Image URLs of the item.'
+            media:
+              type:
+                required: MANDATORY
+                type: string
+                owner: BPP
+                usage: image | image_360 | video | model_3d
+                description: Kind of content. Mandatory when media is sent.
+              mimetype:
+                required: MANDATORY
+                type: string
+                owner: BPP
+                usage: image/jpeg | video/mp4 | model/gltf-binary
+                description: File format. Mandatory when media is sent.
+              url:
+                required: MANDATORY
+                type: string
+                owner: BPP
+                usage: https://snp.example.com/videos/i1.mp4
+                description: Link to the file. Mandatory when media is sent.
+              signature:
+                required: OPTIONAL
+                type: string
+                owner: BPP
+                usage: '--'
+                description: The digital signature of the file signed by the sender, as in Beckn core.
+              dsa:
+                required: OPTIONAL
+                type: string
+                owner: BPP
+                usage: '--'
+                description: The signing algorithm used by the sender, as in Beckn core.
+              _description:
+                required: OPTIONAL
+                type: array
+                owner: BPP
+                usage: '--'
+                description: Rich content of the item - images, 360 images, videos and 3D models. The main images stay in images.
+            _description:
+              required: MANDATORY
+              type: object
+              owner: BPP
+              usage: '--'
+              description: 'Descriptor of the item.'
+          export_category_id:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: Fashion
+            description: 'Main category of the item, for example Fashion. If intent.export_category_ids is sent, it is one of those values.'
+          category_id:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: Handbags
+            description: 'Sub-category of the item, inside one of the top-level categories, from the category list.'
+          seller_prices:
+            channel_id:
+              required: MANDATORY
+              type: string
+              owner: BPP
+              usage: CH1
+              description: Channel id from export_channels.id in the /search this /on_search answers.
+            value:
+              required: MANDATORY
+              type: string
+              owner: BPP
+              usage: '1225.00'
+              description: INR the seller wants per unit on this channel, before export costs. It is not the selling price.
+            _description:
+              required: MANDATORY
+              type: array
+              owner: BPP
+              usage: '--'
+              description: 'Price the seller wants per unit on each channel, in INR, before export costs. The item can be selected only on these channels.'
+          compliance_documents:
+            channel_id:
+              required: MANDATORY
+              type: string
+              owner: BPP
+              usage: CH1
+              description: Channel id from export_channels.id in the /search this /on_search answers, for example CH1. Mandatory when compliance_documents is sent.
+            code:
+              required: MANDATORY
+              type: string
+              owner: BPP
+              usage: material_composition
+              description: Code of the document, from the published compliance requirements. Mandatory when compliance_documents is sent.
+            media:
+              mimetype:
+                required: MANDATORY
+                type: string
+                owner: BPP
+                usage: application/pdf
+                description: File format.
+              url:
+                required: MANDATORY
+                type: string
+                owner: BPP
+                usage: https://snp.example.com/docs/material-i1.pdf
+                description: Link to the file.
+              signature:
+                required: OPTIONAL
+                type: string
+                owner: BPP
+                usage: '--'
+                description: The digital signature of the file signed by the sender, as in Beckn core.
+              dsa:
+                required: OPTIONAL
+                type: string
+                owner: BPP
+                usage: '--'
+                description: The signing algorithm used by the sender, as in Beckn core.
+              _description:
+                required: OPTIONAL
+                type: array
+                owner: BPP
+                usage: '--'
+                description: Document file. Mandatory when the document is ready; send expected_by instead when it is not.
+            value:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: Jute with cotton lining
+              description: Text value, for example the material composition.
+            issuer:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: Lab name
+              description: Who issued the document.
+            valid_to:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: '2027-12-31T00:00:00.000Z'
+              description: Date until which the document is valid.
+            expected_by:
+              required: OPTIONAL
+              type: string
+              owner: BPP
+              usage: '2026-12-07T00:00:00.000Z'
+              description: Date the seller expects to send the document. Mandatory when the document is not ready; sent instead of media.
+            _description:
+              required: OPTIONAL
+              type: array
+              owner: BPP
+              usage: '--'
+              description: Compliance documents of the item, one entry per channel and document code. Mandatory when a published compliance requirement applies to the item and channel. There is no separate compliance request.
+          tags:
+            origin:
+              required: MANDATORY
+              type: array
+              owner: BPP
+              usage: '--'
+              description: 'Origin of the item.'
+              list:
+                country:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: IND
+                  description: Country of origin of the item, ISO 3166-1 alpha-3 code.
+            attr:
+              required: MANDATORY
+              type: array
+              owner: BPP
+              usage: '--'
+              description: 'Product details: packed weight and size, and the attributes of the category.'
+              list:
+                weight:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: '0.450'
+                  description: Packed weight in kg.
+                length:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: '40.0'
+                  description: Packed length in cm.
+                breadth:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: '35.0'
+                  description: Packed breadth in cm.
+                height:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: '1.5'
+                  description: Packed height in cm. Must be more than 0.
+                brand:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: Brand name
+                  description: Brand. Attribute code; mandatory or optional as per the category.
+                colour:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: '#F5F5DC'
+                  description: Colour as a hex code. Attribute code; mandatory or optional as per the category.
+                material:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: cotton
+                  description: Material. Attribute code; mandatory or optional as per the category.
+                pattern:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: solid/plain
+                  description: Pattern. Attribute code; mandatory or optional as per the category.
+          _description:
+            required: MANDATORY
+            type: array
+            owner: BPP
+            usage: '--'
+            description: Products of the seller. Mandatory in the first /on_search of a seller; an incremental /on_search sends only new or changed items. Not sent when the seller is stopped (time.label disable).
+        offers:
+          id:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: discp10
+            description: Offer id, unique for the seller. To end an offer early, send the same id again with an earlier end time. Mandatory when offers is sent.
+          descriptor:
+            code:
+              required: MANDATORY
+              type: string
+              owner: BPP
+              usage: discount | buyXgetY | freebie | slab | combo
+              description: 'Offer type.'
+            images:
+              required: OPTIONAL
+              type: array
+              owner: BPP
+              usage: https://snp.example.com/images/discp10.png
+              description: Banner image URLs of the offer.
+            _description:
+              required: MANDATORY
+              type: object
+              owner: BPP
+              usage: '--'
+              description: Type and banner of the offer. Mandatory when offers is sent.
+          channel_ids:
+            required: MANDATORY
+            type: array
+            owner: BPP
+            usage: CH1
+            description: 'Channels where the offer is valid.'
+          category_ids:
+            required: OPTIONAL
+            type: array
+            owner: BPP
+            usage: Handbags
+            description: Sub-categories the offer applies to. Values from the category_id of the items.
+          item_ids:
+            required: OPTIONAL
+            type: array
+            owner: BPP
+            usage: I1
+            description: Ids of the items the offer applies to. If neither item_ids nor category_ids is sent, the offer applies to all items of the seller in the cart on these channels.
+          time:
+            label:
+              required: MANDATORY
+              type: string
+              owner: BPP
+              usage: valid
+              description: Always valid.
+            range:
+              start:
+                required: MANDATORY
+                type: string
+                owner: BPP
+                usage: '2026-12-20T00:00:00.000Z'
+                description: Start date and time of the offer.
+              end:
+                required: MANDATORY
+                type: string
+                owner: BPP
+                usage: '2026-12-31T23:59:59.000Z'
+                description: End date and time of the offer.
+              _description:
+                required: MANDATORY
+                type: object
+                owner: BPP
+                usage: '--'
+                description: Start and end of the offer.
+            _description:
+              required: MANDATORY
+              type: object
+              owner: BPP
+              usage: '--'
+              description: Validity of the offer. The consumer order must be placed between range.start and range.end. Mandatory when offers is sent.
+          tags:
+            qualifier:
+              required: OPTIONAL
+              type: array
+              owner: BPP
+              usage: '--'
+              description: Condition of the offer, as per offer type. Mandatory for buyXgetY, slab and combo, and for a discount or freebie with a minimum value - see the offers document.
+              list:
+                min_value:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: '1000.00'
+                  description: Minimum value of the matching items, in INR, as the consumer price shown on the channel without shipping.
+                item_count:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: '2'
+                  description: Number of units needed (buyXgetY, slab). For slab it is the lower limit of the slab.
+                item_count_upper:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: '5'
+                  description: Upper limit of the slab, in units. Not sent if there is no upper limit.
+                item_id:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: I2
+                  description: Combo only. The other item that must be bought together. Send one entry for each other item.
+            benefit:
+              required: MANDATORY
+              type: array
+              owner: BPP
+              usage: '--'
+              description: What the buyer gets, as per offer type. Mandatory when offers is sent.
+              list:
+                value_type:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: percent | amount
+                  description: percent or amount. Mandatory for discount, slab and combo.
+                value:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: '-10.00'
+                  description: The discount, as a negative number. A percentage when value_type is percent, INR when it is amount. Mandatory for discount, slab and combo.
+                value_cap:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: '-500.00'
+                  description: The maximum discount, in INR, as a negative number. Mandatory for slab and combo; optional for discount.
+                item_id:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: I1
+                  description: The extra item the buyer gets. Mandatory for freebie; optional for buyXgetY (the same item if not sent).
+                item_count:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: '1'
+                  description: Number of extra units the buyer gets. Mandatory for buyXgetY and freebie.
+                item_value:
+                  required: OPTIONAL
+                  type: string
+                  owner: BPP
+                  usage: '0.00'
+                  description: Price of the extra item, in INR. 0.00 means free. Mandatory for buyXgetY.
+            meta:
+              required: MANDATORY
+              type: array
+              owner: BPP
+              usage: '--'
+              description: Settings of the offer. Mandatory when offers is sent.
+              list:
+                additive:
+                  required: MANDATORY
+                  type: string
+                  owner: BPP
+                  usage: yes | no
+                  description: yes if the offer can be used together with other offers on the same order, no if it must be used alone.
+          _description:
+            required: OPTIONAL
+            type: array
+            owner: BPP
+            usage: '--'
+            description: Offers of the seller on the channels. To add or change offers, send the seller id and its offers in an incremental /on_search. The qualifier and benefit codes sent depend on the offer type (see the offers document).
+        time:
+          label:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: disable | enable
+            description: disable (stopped) or enable (restarted). Mandatory when time is sent.
+          timestamp:
+            required: MANDATORY
+            type: string
+            owner: BPP
+            usage: '2026-12-03T10:00:00.000Z'
+            description: Time of the change. Mandatory when time is sent.
+          _description:
+            required: OPTIONAL
+            type: object
+            owner: BPP
+            usage: '--'
+            description: Sent when the seller is stopped or restarted. No items are sent with disable.
+        _description:
+          required: MANDATORY
+          type: array
+          owner: BPP
+          usage: '--'
+          description: 'Sellers who accepted the export terms. Only these sellers are sent.'
+catalog_status:
+  context:
+    domain:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: ONDC:EXP10
+      description: 'Domain of the transaction, ONDC:EXP10.'
+    action:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: catalog_status
+      description: 'Name of the API being called.'
+    country:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: GBR
+      description: 'Destination country of the channels, ISO 3166-1 alpha-3 code. One /search is sent per country, and every channel and cost head is for this country. Sent in all export messages.'
+    city:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: '*'
+      description: 'City code. Always "*" (all cities), because channels are defined per country.'
+    core_version:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: 1.2.5
+      description: 'Version of the ONDC core specification.'
+    bap_id:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: bnp.example.com
+      description: 'Subscriber id of the buyer app (BNP).'
+    bap_uri:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: https://bnp.example.com/ondc
+      description: 'Subscriber URL of the buyer app (BNP), where the seller app sends callbacks.'
+    bpp_id:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: snp.example.com
+      description: 'Subscriber id of the seller app (SNP) the call is for.'
+    bpp_uri:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: https://snp.example.com/ondc
+      description: 'Subscriber URL of the seller app (SNP) the call is sent to.'
+    transaction_id:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: T1
+      description: 'Same as the /on_search being answered.'
+    message_id:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: M2
+      description: 'A new id. /catalog_status is not the callback of the /on_search, so it does not reuse its message_id.'
+    timestamp:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: '2026-12-01T08:05:00.000Z'
+      description: 'Time the message was sent, RFC3339.'
+    ttl:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: PT30S
+      description: 'How long after timestamp the message is valid, as an ISO 8601 duration.'
+  errors:
+    type:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: ITEM-ERROR | PROVIDER-ERROR | BPP-ERROR
+      description: 'Level of the rejection: an item, a seller or the whole catalog. Mandatory when errors is sent.'
+    code:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: '91032'
+      description: Catalogue rejection code, for example 91032 (a compliance document is missing). Mandatory when errors is sent.
+    path:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I2')]
+      description: JSON path to what was rejected - the catalog, a seller, or an item and its channel - using ids and codes, not positions. If a required document is missing, it points to the compliance_documents of the item. Mandatory when errors is sent.
+    message:
+      required: MANDATORY
+      type: string
+      owner: BAP
+      usage: Lab test report is missing
+      description: Reason for the rejection. Mandatory when errors is sent.
+    _description:
+      required: OPTIONAL
+      type: array
+      owner: BAP
+      usage: '--'
+      description: Sent when an item (ITEM-ERROR), a whole seller (PROVIDER-ERROR) or the whole catalog (BPP-ERROR) is rejected. It can be in the same call as message, which then has the listed items. Mandatory when something is rejected.
+  message:
+    catalog_status:
+      state:
+        descriptor:
+          code:
+            required: MANDATORY
+            type: string
+            owner: BAP
+            usage: PROCESSED
+            description: 'PROCESSED: the buyer app has checked the whole /on_search.'
+          _description:
+            required: MANDATORY
+            type: object
+            owner: BAP
+            usage: '--'
+            description: Descriptor of the state. Mandatory.
+        _description:
+          required: MANDATORY
+          type: object
+          owner: BAP
+          usage: '--'
+          description: State of the check. Mandatory.
+      listings:
+        path:
+          required: MANDATORY
+          type: string
+          owner: BAP
+          usage: message.catalog.bpp/providers[?(@.id=='P1')].items[?(@.id=='I1')].seller_prices[?(@.channel_id=='CH1')]
+          description: JSON path to the item and channel. Mandatory when listings is sent.
+        _description:
+          required: OPTIONAL
+          type: array
+          owner: BAP
+          usage: '--'
+          description: One entry for each approved item and channel. Mandatory when at least one item is approved. An approved item goes live after the warehouse quality check.
+      _description:
+        required: MANDATORY
+        type: object
+        owner: BAP
+        usage: '--'
+        description: Result of the buyer app check of one /on_search. Mandatory when message is sent.
+    refs:
+      id:
+        required: MANDATORY
+        type: string
+        owner: BAP
+        usage: P1 | I1
+        description: Id of what the link is for - the seller id for PROVIDER-LINK, or the item id for ITEM-LINK. Mandatory when refs is sent.
+      code:
+        required: MANDATORY
+        type: string
+        owner: BAP
+        usage: PROVIDER-LINK | ITEM-LINK
+        description: PROVIDER-LINK (seller page) or ITEM-LINK (item page for one channel). Mandatory when refs is sent.
+      path:
+        required: MANDATORY
+        type: string
+        owner: BAP
+        usage: message.catalog.bpp/providers[?(@.id=='P1')]
+        description: JSON path to the seller. For ITEM-LINK, the path to the item and channel, as in listings.path. Mandatory when refs is sent.
+      uri:
+        required: MANDATORY
+        type: string
+        owner: BAP
+        usage: https://bnp.example.com/sellers/P1
+        description: Link to the seller page or the item page on the buyer app. Mandatory when refs is sent.
+      _description:
+        required: OPTIONAL
+        type: array
+        owner: BAP
+        usage: '--'
+        description: 'Links on the buyer app: one for the seller (PROVIDER-LINK) and one for each listed item and channel (ITEM-LINK). Only in the call with message.'

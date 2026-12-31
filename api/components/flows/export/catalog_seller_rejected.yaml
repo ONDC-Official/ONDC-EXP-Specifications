@@ -1,0 +1,31 @@
+summary: "Export catalog - seller rejected"
+details:
+  - description: "The buyer app rejects a whole seller. The call has errors only, and nothing is listed."
+    mermaid: |-
+      sequenceDiagram
+        title Export catalog - seller rejected
+        participant Buyer App (BNP)
+        participant Seller App (SNP)
+        Buyer App (BNP)->>Seller App (SNP): /search - terms and channels (GBR)
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+        Note over Seller App (SNP): Reads and accepts the export terms (offline)
+        Seller App (SNP)->>Buyer App (BNP): /on_search - full catalogue with all documents
+        Buyer App (BNP)-->>Seller App (SNP): ACK
+        Buyer App (BNP)->>Seller App (SNP): /catalog_status - seller P1 rejected (90001)
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+steps:
+  - summary: "Buyer app to seller apps: the export terms and two channels of the UK, CH1 and CH2 (message_id M1). Next, each seller reads and accepts the terms."
+    api: search
+    example:
+      value:
+        $ref: ../../examples/export/search/search_request_terms_channels.yaml
+  - summary: "Seller app to buyer app: the sellers who accepted the terms, with items, INR prices per channel and every compliance document. Same message_id as the /search (M1). Next, the buyer app checks it."
+    api: on_search
+    example:
+      value:
+        $ref: ../../examples/export/on_search/full/on_search_request_full_catalog_all_documents.yaml
+  - summary: "Buyer app to seller app: seller P1 is rejected because its fulfillment rate is below the declared standard, PROVIDER-ERROR 90001 (message_id M2). The call has errors only."
+    api: catalog_status
+    example:
+      value:
+        $ref: ../../examples/export/catalog_status/catalog_status_request_seller_rejected.yaml

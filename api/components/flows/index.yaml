@@ -1,1 +1,7 @@
-[]
+- $ref: ./export/catalog_all_items_listed.yaml
+- $ref: ./export/catalog_item_rejected_and_corrected.yaml
+- $ref: ./export/catalog_with_offer.yaml
+- $ref: ./export/catalog_with_cost_heads.yaml
+- $ref: ./export/catalog_incremental_updates.yaml
+- $ref: ./export/catalog_seller_rejected.yaml
+- $ref: ./export/catalog_rejected.yaml

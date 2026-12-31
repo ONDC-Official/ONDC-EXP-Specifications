@@ -1,8 +1,6 @@
-// Rule for the "enum-keys" check (described in validations/index.js).
-// Uses: schema.enum (the enums) and schemaMap (API name -> request schema).
-// Returns: the error text if an enum key is not in the schema or has the wrong type, or [] if all match.
+// "enum-keys": every enum key exists in the API schema and has the type the schema expects.
 
-// Checks that the enum codes in an example have the type the schema expects.
+// Throws if an enum code has another type than the schema.
 async function matchKeyType(
   currentAttrib,
   currentExamplePos,
@@ -16,9 +14,8 @@ async function matchKeyType(
 
   for (let i = 0; i < exampleArray?.length; i++) {
     const checkEnum = exampleArray[i];
-    //works for string
     let type = schemaType;
-    //if type is array
+    // For a list, the type of its items
     if (schemaType === "array") {
       type = itemType;
     } else if (currentSchemaPos[currentAttrib]?.allOf) {
@@ -30,7 +27,7 @@ async function matchKeyType(
   }
 }
 
-// Walks an example object and throws if a key is missing from the schema.
+// Throws if an enum key is not in the schema.
 async function checkObjectKeys(currentExamplePos, currentSchemaPos, logObject) {
   for (const currentAttrib of Object.keys(currentExamplePos)) {
     const currentExample = currentExamplePos[currentAttrib];
@@ -69,17 +66,20 @@ async function checkObjectKeys(currentExamplePos, currentSchemaPos, logObject) {
   }
 }
 
-// Checks that enum keys match the context and message fields in the schema.
+// Checks the enums of each API against its schema.
 async function validateEnumsTags(exampleEnums, schemaMap) {
   for (const example of Object.keys(exampleEnums)) {
     const currentExample = exampleEnums[example];
     const currentSchema = schemaMap[example];
 
-    //context & message loop
+    // context, message and top-level lists (/catalog_status errors)
     for (const currentExamples of Object.keys(currentExample)) {
+      const topLevel = currentSchema?.properties[currentExamples];
       const currentSchemaPos =
-        currentSchema?.properties[currentExamples]?.properties ||
-        currentSchema?.properties[currentExamples]?.allOf;
+        topLevel?.properties ||
+        topLevel?.allOf ||
+        topLevel?.items?.properties ||
+        topLevel?.items?.allOf;
       const currentExamplePos = currentExample[currentExamples];
       const logObject = `${example}/${currentExamples}`;
       await checkObjectKeys(currentExamplePos, currentSchemaPos, logObject);

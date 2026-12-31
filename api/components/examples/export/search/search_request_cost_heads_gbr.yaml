@@ -1,0 +1,87 @@
+context:
+  domain: ONDC:EXP10
+  action: search
+  country: GBR
+  city: '*'
+  core_version: 1.2.5
+  bap_id: bnp.example.com
+  bap_uri: https://bnp.example.com/ondc
+  transaction_id: T1
+  message_id: M1
+  timestamp: '2026-12-01T08:00:00.000Z'
+  ttl: PT30S
+message:
+  intent:
+    type: TERMS_AND_COSTS
+    currency: GBP
+    payment:
+      buyer_app_finder_fee_type: percent
+      buyer_app_finder_fee_amount: '3'
+    fx_rate: '110.00'
+    export_category_ids:
+      - Fashion
+    category_ids:
+      - Handbags
+      - Pouch
+    fulfillments:
+      - end:
+          location:
+            id: WH1
+            gps: 12.9716,77.5946
+            address:
+              name: EoR declared warehouse
+              building: building name
+              locality: locality name
+              city: Bengaluru
+              state: Karnataka
+              country: IND
+              area_code: '560037'
+    export_channels:
+      - id: CH1
+        name: Overseas marketplace 1
+        description: Overseas marketplace 1 (OSM1) in the UK
+        threshold: '135.00'
+        cost_heads:
+          - code: consumer_tax
+            cost_type: percentage
+            cost_value: '20.00'
+            price_includes_tax: 'Y'
+          - code: marketplace_commission
+            cost_type: percentage
+            cost_value: '15.00'
+          - code: freight
+            cost_type: value
+            cost_value: '9.50'
+            weight_band: '0.5'
+            volumetric_divisor: '5000'
+          - code: ddp_handling_fee
+            cost_type: value
+            cost_value: '2.00'
+          - code: customs_duty
+            cost_type: percentage
+            cost_value: '5.00'
+          - code: eor_fee
+            cost_type: percentage
+            cost_value: '10.00'
+            min_value: '1.00'
+            export_category_ids:
+              - Fashion
+          - code: pick_pack_handover
+            cost_type: value
+            cost_value: '20.00'
+          - code: export_packing_labels
+            cost_type: value
+            cost_value: '20.00'
+            weight_band: '0.5'
+      - id: CH2
+        name: Overseas marketplace 2
+        description: Overseas marketplace 2 (OSM2) in the UK
+    tags:
+      - code: bap_terms
+        list:
+          - code: static_terms
+            value: ''
+          - code: static_terms_new
+            value: https://bnp.example.com/ondc/terms/export/1.0/tc.pdf
+          - code: effective_date
+            value: '2026-12-15T00:00:00.000Z'

@@ -1,1 +1,45 @@
-code: []
+code:
+  - code: 20000
+    Event: /on_search rejected, other errors (NACK)
+    Description: Invalid catalog - the buyer app could not process the /on_search for any reason other than an unknown seller. The error has a text message. No /catalog_status is sent for that message
+    From: BAP
+  - code: 20003
+    Event: /on_search for an unknown seller (NACK)
+    Description: Provider not found - an update in the /on_search is for a seller the buyer app does not have. The seller ids are in the message. No /catalog_status is sent for that message
+    From: BAP
+  - code: 90001
+    Event: Seller rejected (PROVIDER-ERROR)
+    Description: Seller fulfillment rate is below the declared standard
+    From: BAP
+  - code: 90035
+    Event: Seller rejected (PROVIDER-ERROR)
+    Description: Seller has not accepted the current export terms version
+    From: BAP
+  - code: 91003
+    Event: Item rejected (ITEM-ERROR)
+    Description: Item images missing
+    From: BAP
+  - code: 91032
+    Event: Item rejected (ITEM-ERROR)
+    Description: Compliance document required for the channel is missing
+    From: BAP
+  - code: 91033
+    Event: Item rejected (ITEM-ERROR)
+    Description: Compliance document expired (valid_to before the message date)
+    From: BAP
+  - code: 91034
+    Event: Item rejected (ITEM-ERROR)
+    Description: Missing or invalid ITC-HS code
+    From: BAP
+  - code: 91035
+    Event: Item rejected (ITEM-ERROR)
+    Description: Missing or invalid packed weight or dimensions
+    From: BAP
+  - code: 91040
+    Event: Item rejected (ITEM-ERROR)
+    Description: Compliance document is invalid or does not match the item
+    From: BAP
+  - code: 92003
+    Event: Catalogue rejected (BPP-ERROR)
+    Description: Mandatory field missing for all providers
+    From: BAP

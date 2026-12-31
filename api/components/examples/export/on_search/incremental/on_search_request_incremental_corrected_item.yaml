@@ -1,0 +1,69 @@
+context:
+  domain: ONDC:EXP10
+  action: on_search
+  country: GBR
+  city: '*'
+  core_version: 1.2.5
+  bap_id: bnp.example.com
+  bap_uri: https://bnp.example.com/ondc
+  bpp_id: snp.example.com
+  bpp_uri: https://snp.example.com/ondc
+  transaction_id: T1
+  message_id: M6
+  timestamp: '2026-12-07T09:00:00.000Z'
+  ttl: PT30S
+message:
+  catalog:
+    bpp/providers:
+      - id: P1
+        items:
+          - id: I2
+            descriptor:
+              code: '4:42022290'
+              name: Jute shopping bag
+              short_desc: Reusable jute shopping bag with cotton handles
+              images:
+                - https://snp.example.com/images/i2.png
+            export_category_id: Fashion
+            category_id: Handbags
+            seller_prices:
+              - channel_id: CH1
+                value: '829.00'
+            compliance_documents:
+              - channel_id: CH1
+                code: material_composition
+                media:
+                  - mimetype: application/pdf
+                    url: https://snp.example.com/docs/material-i2.pdf
+                value: Jute with cotton lining
+              - channel_id: CH1
+                code: lab_test_certificate
+                media:
+                  - mimetype: application/pdf
+                    url: https://snp.example.com/docs/lab-report-i2.pdf
+                  - mimetype: video/mp4
+                    url: https://snp.example.com/videos/lab-test-i2.mp4
+                issuer: Lab name
+            tags:
+              - code: origin
+                list:
+                  - code: country
+                    value: IND
+              - code: attr
+                list:
+                  - code: weight
+                    value: '0.400'
+                  - code: length
+                    value: '35.0'
+                  - code: breadth
+                    value: '30.0'
+                  - code: height
+                    value: '2.0'
+                  - code: brand
+                    value: Brand name
+                  - code: colour
+                    value: '#8B4513'
+                  - code: material
+                    value: jute
+                  - code: pattern
+                    value: solid/plain

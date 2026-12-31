@@ -1,0 +1,89 @@
+description: A product of a seller, sent in /on_search. The seller price is per channel, in INR, before export costs.
+type: object
+properties:
+  id:
+    type: string
+    description: Item id, unique for the seller, for example I1.
+  descriptor:
+    description: The product - HS code, name, short description, images, and optional rich content (media) and icon (symbol).
+    allOf:
+      - $ref: ./Descriptor.yaml
+      - type: object
+        properties:
+          code:
+            type: string
+            description: 8-digit ITC-HS code in the type:code format, for example 4:42029200.
+            pattern: ^4:\d{8}$
+        required:
+          - code
+          - name
+          - images
+  export_category_id:
+    type: string
+    description: Main category of the item, for example Fashion. If intent.export_category_ids is sent in the /search this answers, it is one of those values.
+  category_id:
+    type: string
+    description: Sub-category of the item, inside one of the top-level categories, from the category list, for example Handbags.
+  seller_prices:
+    type: array
+    description: Price the seller wants per unit on each channel, in INR, before export costs. One entry per channel. The item can be selected only on these channels.
+    minItems: 1
+    items:
+      type: object
+      properties:
+        channel_id:
+          type: string
+          description: Channel id from export_channels.id in the /search this /on_search answers, for example CH1.
+        value:
+          type: string
+          description: INR the seller wants per unit on this channel, before export costs. It is not the selling price.
+          pattern: ^\d+(\.\d+)?$
+      required:
+        - channel_id
+        - value
+  compliance_documents:
+    type: array
+    description: Compliance documents of the item, one entry per channel and document code. Sent where a published compliance requirement applies to the item and channel.
+    items:
+      type: object
+      properties:
+        channel_id:
+          type: string
+          description: Channel id from export_channels.id in the /search this /on_search answers, for example CH1.
+        code:
+          type: string
+          description: Code of the document, from the published compliance requirements.
+        media:
+          type: array
+          description: Document file, with mimetype and url. Sent when the document is ready.
+          minItems: 1
+          items:
+            $ref: ./Media.yaml
+        value:
+          type: string
+          description: Text value, for example the material composition.
+        issuer:
+          type: string
+          description: Who issued the document.
+        valid_to:
+          type: string
+          format: date-time
+          description: Date until which the document is valid.
+        expected_by:
+          type: string
+          format: date-time
+          description: Date the seller expects to send the document. Sent instead of media when the document is not ready.
+      required:
+        - channel_id
+        - code
+  tags:
+    type: array
+    description: Tag groups of the item - origin (country of origin) and attr (packed weight and size, and the attributes of the category).
+    items:
+      $ref: ./Tag.yaml
+required:
+  - id
+  - descriptor
+  - export_category_id
+  - category_id
+  - seller_prices

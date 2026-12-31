@@ -1,0 +1,58 @@
+summary: "Export catalog - incremental updates (new item, seller stopped and restarted)"
+details:
+  - description: "How the seller app changes its catalogue. Each change is an incremental /on_search in the same transaction, and the buyer app sends one /catalog_status for each. When terms, channels or rates change, the buyer app sends /search again."
+    mermaid: |-
+      sequenceDiagram
+        title Export catalog - incremental updates
+        participant Buyer App (BNP)
+        participant Seller App (SNP)
+        Buyer App (BNP)->>Seller App (SNP): /search - terms and channels (GBR)
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+        Note over Seller App (SNP): Reads and accepts the export terms (offline)
+        Seller App (SNP)->>Buyer App (BNP): /on_search - full catalogue with all documents
+        Buyer App (BNP)-->>Seller App (SNP): ACK
+        Buyer App (BNP)->>Seller App (SNP): /catalog_status - all items listed
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+        Seller App (SNP)->>Buyer App (BNP): /on_search - incremental, new item I3
+        Buyer App (BNP)-->>Seller App (SNP): ACK
+        Buyer App (BNP)->>Seller App (SNP): /catalog_status - result
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+        Seller App (SNP)->>Buyer App (BNP): /on_search - incremental, seller P1 stopped
+        Buyer App (BNP)-->>Seller App (SNP): ACK
+        Buyer App (BNP)->>Seller App (SNP): /catalog_status - result
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+        Seller App (SNP)->>Buyer App (BNP): /on_search - incremental, seller P1 restarted
+        Buyer App (BNP)-->>Seller App (SNP): ACK
+        Buyer App (BNP)->>Seller App (SNP): /catalog_status - result
+        Seller App (SNP)-->>Buyer App (BNP): ACK
+steps:
+  - summary: "Buyer app to seller apps: the export terms and two channels of the UK, CH1 and CH2 (message_id M1). Next, each seller reads and accepts the terms."
+    api: search
+    example:
+      value:
+        $ref: ../../examples/export/search/search_request_terms_channels.yaml
+  - summary: "Seller app to buyer app: the sellers who accepted the terms, with items, INR prices per channel and every compliance document. Same message_id as the /search (M1). Next, the buyer app checks it."
+    api: on_search
+    example:
+      value:
+        $ref: ../../examples/export/on_search/full/on_search_request_full_catalog_all_documents.yaml
+  - summary: "Buyer app to seller app: I1 is listed on CH1 and CH2, and I2 on CH1 (message_id M2). Listed items go live after the warehouse quality check."
+    api: catalog_status
+    example:
+      value:
+        $ref: ../../examples/export/catalog_status/catalog_status_request_all_listed.yaml
+  - summary: "Seller app to buyer app, incremental, new message_id (M3): only the new item I3."
+    api: on_search
+    example:
+      value:
+        $ref: ../../examples/export/on_search/incremental/on_search_request_incremental_new_item.yaml
+  - summary: "Seller app to buyer app, incremental, new message_id (M4): seller P1 is stopped; only its id and the disable time are sent."
+    api: on_search
+    example:
+      value:
+        $ref: ../../examples/export/on_search/incremental/on_search_request_incremental_seller_stopped.yaml
+  - summary: "Seller app to buyer app, incremental, new message_id (M5): seller P1 is restarted; its id and the enable time are sent."
+    api: on_search
+    example:
+      value:
+        $ref: ../../examples/export/on_search/incremental/on_search_request_incremental_seller_restarted.yaml

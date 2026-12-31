@@ -27,7 +27,7 @@ node app.js     # checks, then the build
 
 "Used files" are the files reachable from `index.yaml` through `$ref`. Old examples that no index points to are not checked for domain and version.
 
-The domain `ONDC:EXP10` and the version `1.2.5` come from the draft contract and are TBD. They are set in `config.js`; change them there when they are final.
+The domain `ONDC:EXP10` and the version `1.2.5` are set in `config.js`; change them there if they change.
 
 ## Folder layout
 

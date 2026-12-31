@@ -5,7 +5,7 @@ var attributes;
 function updateAttribute() {
   var example_set = document.getElementById("attribute-dropdown");
   var selectedValue = example_set.value;
-  document.querySelectorAll(".test").forEach((div) => div.remove());
+  document.querySelectorAll("#tableset .test").forEach((div) => div.remove());
   addAttributeSets(selectedValue);
 }
 
@@ -13,7 +13,7 @@ function updateAttribute() {
 function updateSetsAttribute() {
   var attributesDropDown = document.getElementById("attribute-dropdown");
   var example_set = document.getElementById("attribute-sets-dropdown");
-  document.querySelectorAll(".test").forEach((div) => div.remove());
+  document.querySelectorAll("#tableset .test").forEach((div) => div.remove());
   var selectedValue = example_set.value;
   updateSets(attributesDropDown.value, selectedValue);
 }
@@ -63,7 +63,7 @@ function flattenObject(obj, prefix = "", result = {},requiredAttr) {
     var table = document.getElementById("tableset");
     const newRow = document.createElement("tr");
     newRow.classList.add("test");
-    newRow.style.wordBreak = "break-all";
+    newRow.style.overflowWrap = "anywhere";
     const cell1 = document.createElement("td");
     const cell2 = document.createElement("td");
     const cell3 = document.createElement("td");
@@ -72,12 +72,20 @@ function flattenObject(obj, prefix = "", result = {},requiredAttr) {
     cell1.textContent = prefix;
     cell2.textContent = obj["required"];
     cell3.textContent = obj["usage"];
-    cell4.textContent = obj["description"];
+    cell4.textContent = obj["owner"];
+    const cell5 = document.createElement("td");
+    const cell6 = document.createElement("td");
+    cell5.textContent = obj["type"];
+    cell6.textContent = obj["description"];
+    // Required, Owner and Type are short values: never wrap them
+    [cell2, cell4, cell5].forEach((cell) => (cell.style.whiteSpace = "nowrap"));
 
     newRow.appendChild(cell1);
     newRow.appendChild(cell2);
     newRow.appendChild(cell3);
     newRow.appendChild(cell4);
+    newRow.appendChild(cell5);
+    newRow.appendChild(cell6);
 
     table.appendChild(newRow);
     }

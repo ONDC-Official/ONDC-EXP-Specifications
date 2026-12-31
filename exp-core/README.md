@@ -52,7 +52,7 @@ bodies are placeholders for now.
 
 The flows will be added later.
 
-## Not final
+## Version and domain
 
-These values come from the draft contract and may change: the version of the specification (`TBD`),
-the domain code `ONDC:EXP10` and `context.core_version` `1.2.5`.
+The domain code is `ONDC:EXP10`. The version `1.2.5` is both the version of the specification and
+`context.core_version`.

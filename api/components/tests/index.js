@@ -36,7 +36,7 @@ const CHECKS = [
   },
   {
     name: "context-domain-version",
-    want: "Every example the spec publishes is an EXP 1.2.5 message (domain and version are TBD in the draft contract, see config.js).",
+    want: "Every example the spec publishes is an EXP 1.2.5 message (domain and version are set in config.js).",
     checks: "Each used example (reachable from index.yaml through $ref) with a context has context.domain ONDC:EXP10 and context.core_version 1.2.5. Old examples that no index uses are not checked.",
     run: require("./checks/context-domain-version"),
   },

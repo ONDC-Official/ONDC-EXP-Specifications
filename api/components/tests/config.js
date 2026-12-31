@@ -1,18 +1,18 @@
-// Settings shared by all spec checks (used by tests/index.js and the checks through ctx.config).
+// Settings for the spec checks.
+
 const path = require("path");
 
 module.exports = {
-  // Folder whose .yaml files are checked (api/components).
+  // Folder that is checked (api/components).
   root: path.resolve(__dirname, ".."),
 
-  // Entry file of the spec. Files reachable from it through $ref are "used" files.
+  // Entry file; files reachable from it are "used".
   entry: "index.yaml",
 
   // Folders that are never scanned.
   skipDirs: ["node_modules"],
 
-  // context.domain and context.core_version every used example must have.
-  // Both come from the draft contract and are TBD. Change them here when they are final.
+  // context.domain and context.core_version of every example.
   domain: "ONDC:EXP10",
   version: "1.2.5",
 };

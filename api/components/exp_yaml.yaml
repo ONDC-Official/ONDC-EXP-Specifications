@@ -2,7 +2,7 @@ openapi: 3.0.0
 info:
   title: ONDC EXP Specification
   description: ONDC Export (EXP) Specification
-  version: TBD
+  version: "1.2.5"
 security:
   - SubscriberAuth: []
 paths:

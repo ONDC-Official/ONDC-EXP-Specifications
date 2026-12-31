@@ -3,7 +3,7 @@ var errors;
 
 // Clears old rows, stores the error codes from the build file and shows the first group.
 function loadErrors(data) {
-  var elements = document.getElementsByClassName("test");
+  var elements = document.getElementById("errorset").getElementsByClassName("test");
   while (elements.length > 0) {
     elements[0].parentNode.removeChild(elements[0]);
   }

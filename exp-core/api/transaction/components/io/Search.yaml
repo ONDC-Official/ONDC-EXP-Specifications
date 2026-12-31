@@ -1,0 +1,23 @@
+type: object
+properties:
+  context:
+    allOf:
+      - $ref: ../../../../schema/Context.yaml
+      - type: object
+        properties:
+          action:
+            enum:
+              - search
+        required:
+          - action
+  message:
+    type: object
+    properties:
+      intent:
+        type: object
+        description: Placeholder. The fields of this object are added with the flow that uses this API.
+    required:
+      - intent
+required:
+  - context
+  - message

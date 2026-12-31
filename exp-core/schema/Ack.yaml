@@ -1,0 +1,11 @@
+description: Describes the acknowledgement sent in response to an API call. Every API call, whether a request or a callback, must be answered with an Ack in the same HTTP session, whether or not a callback follows. This has one property called `status` that tells whether the call was accepted.
+type: object
+properties:
+  status:
+    type: string
+    description: ACK if the call passes the validation criteria of the receiver (schema and signature), otherwise NACK, with the reason in the `error` object of the response. If a seller app returns ACK to a request that expects a callback, it must send that callback later. A seller app that does not intend to send the callback must return NACK.
+    enum:
+      - ACK
+      - NACK
+required:
+  - status

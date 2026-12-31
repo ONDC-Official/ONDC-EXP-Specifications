@@ -1,0 +1,25 @@
+type: object
+properties:
+  context:
+    allOf:
+      - $ref: ../../../../schema/Context.yaml
+      - type: object
+        properties:
+          action:
+            enum:
+              - update
+        required:
+          - action
+          - bpp_id
+          - bpp_uri
+  message:
+    type: object
+    properties:
+      order:
+        type: object
+        description: Placeholder. The fields of this object are added with the flow that uses this API.
+    required:
+      - order
+required:
+  - context
+  - message

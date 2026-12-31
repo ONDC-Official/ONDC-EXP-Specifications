@@ -1,0 +1,59 @@
+description: Common envelope sent with every API call.
+type: object
+properties:
+  domain:
+    type: string
+    description: ONDC domain code, for example ONDC:EXP10.
+  action:
+    type: string
+    description: API action, for example search or on_search.
+  country:
+    type: string
+    description: Destination country of the channels in the message, ISO 3166-1 alpha-3 code, for example GBR.
+    pattern: ^[A-Z]{3}$
+  city:
+    type: string
+    description: City code. Always "*", since export is not city specific.
+  core_version:
+    type: string
+    description: Version of the ONDC core specification, for example 1.2.5.
+  bap_id:
+    type: string
+    description: Subscriber id of the buyer app (BNP).
+  bap_uri:
+    type: string
+    description: Subscriber URL of the buyer app.
+    format: uri
+  bpp_id:
+    type: string
+    description: Subscriber id of the seller app (SNP). Not sent in the /search broadcast.
+  bpp_uri:
+    type: string
+    description: Subscriber URL of the seller app.
+    format: uri
+  transaction_id:
+    type: string
+    description: Id of the transaction (T1 onboarding, T2 stock movement, T3 consumer order).
+  message_id:
+    type: string
+    description: Id of the message. A solicited callback uses the message_id of its request.
+  timestamp:
+    type: string
+    format: date-time
+    description: Time the message was sent.
+  ttl:
+    type: string
+    description: How long the request is valid, as an ISO 8601 duration, for example PT30S.
+    format: duration
+required:
+  - domain
+  - action
+  - country
+  - city
+  - core_version
+  - bap_id
+  - bap_uri
+  - transaction_id
+  - message_id
+  - timestamp
+  - ttl
